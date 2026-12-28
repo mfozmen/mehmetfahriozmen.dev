@@ -39,7 +39,7 @@ describe("trackEvent", () => {
   });
 });
 
-describe("every link in the UI is tracked", () => {
+describe("no raw <a> goes untracked", () => {
   // A raw <a> is allowed only inside TrackedLink itself, as a skip link, or
   // when it wires its own onClick (the CV components call trackEvent directly).
   const files = ["app", "components"].flatMap((dir) =>

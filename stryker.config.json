@@ -1,0 +1,10 @@
+{
+  "$schema": "./node_modules/@stryker-mutator/core/schema/stryker-schema.json",
+  "testRunner": "vitest",
+  "mutate": ["lib/**/*.ts"],
+  "ignorePatterns": [".claude", ".next", "screenshots", "coverage"],
+  "reporters": ["clear-text", "html"],
+  "clearTextReporter": { "logTests": false },
+  "concurrency": 8,
+  "incremental": true
+}

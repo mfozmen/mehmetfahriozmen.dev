@@ -79,13 +79,14 @@ describe("prepareFrame", () => {
       hoveredIdRef: { current: "databases" },
       lastHoveredClusterRef: { current: null },
       satelliteAnimRef: { current: 0 },
-      prevTimestampRef: { current: 500 },
+      prevTimestampRef: { current: 900 },
     });
 
     prepareFrame(canvas, 1000, refs, DIMS);
 
-    // satelliteAnimRef should have been updated (non-zero after dt > 0 with a hovered tech)
+    // 100ms after the previous frame the satellites are on their way out, not fully out
     expect(refs.satelliteAnimRef.current).toBeGreaterThan(0);
+    expect(refs.satelliteAnimRef.current).toBeLessThan(1);
     // lastHoveredClusterRef should track the hovered cluster
     expect(refs.lastHoveredClusterRef.current).toBe("databases");
   });
@@ -120,11 +121,15 @@ describe("prepareFrame", () => {
 
   it("computes dt=0 on first frame (prevTimestamp=0)", () => {
     const canvas = createMockCanvas(createMockCtx());
-    const refs = createRefs({ prevTimestampRef: { current: 0 } });
+    const refs = createRefs({
+      prevTimestampRef: { current: 0 },
+      hoveredTypeRef: { current: "tech" },
+      hoveredIdRef: { current: "databases" },
+    });
 
     prepareFrame(canvas, 1000, refs, DIMS);
 
-    // With dt=0 and no hovered tech, satellite anim should stay at 0
+    // A dt measured from 0 would open the satellites fully on the first frame
     expect(refs.satelliteAnimRef.current).toBe(0);
   });
 
@@ -148,18 +153,24 @@ describe("prepareFrame", () => {
 
   // Paused before the first measured frame, the canvas kept its default 900px
   // inline width inside a 348px mobile container and scrolled the page sideways.
-  it("still sizes the canvas off-screen when its size is stale", () => {
+  it.each([
+    { stale: "width", width: 900 * 2, height: 600 * 2 },
+    { stale: "height", width: 948 * 2, height: 563 * 2 },
+  ])("still sizes the canvas off-screen when its $stale is stale", ({ width, height }) => {
     const canvas = createMockCanvas(createMockCtx());
-    Object.assign(canvas, { width: 900 * 2, height: 563 * 2 });
+    Object.assign(canvas, { width, height });
     const refs = createRefs({ visibleRef: { current: false } });
 
     expect(prepareFrame(canvas, 1000, refs, DIMS)).not.toBeNull();
     expect(canvas.width).toBe(948 * 2);
+    expect(canvas.height).toBe(600 * 2);
     expect(canvas.style.width).toBe("948px");
   });
 
   it("draws once the galaxy scrolls into view", () => {
     const canvas = createMockCanvas(createMockCtx());
+    // Already sized, so visibility alone decides (a stale size always draws).
+    Object.assign(canvas, { width: 948 * 2, height: 600 * 2 });
     const refs = createRefs({ visibleRef: { current: true } });
 
     expect(prepareFrame(canvas, 1000, refs, DIMS)).not.toBeNull();
