@@ -1,25 +1,23 @@
 ---
 title: "Lab Day: Who Tests Your AI's Tests?"
-description: "AI-written tests can reach 100% coverage and still prove very little. Mutation testing breaks your code on purpose to see which tests notice."
+description: "How to use mutation testing to find out whether the tests your AI model writes would catch a real bug, with examples in TypeScript and Stryker."
 date: "2026-12-28"
 slug: "who-tests-your-ai-tests"
 coverImage: "/lab/lab-day-cover.webp"
 tags: ["testing", "mutation-testing", "ai", "code-review", "stryker"]
 ---
 
-We removed an error class from a codebase. Nothing used it anymore, so it went. The unit tests were green.
+I've been using mutation testing lately to review the tests that AI models write, and I'm happy enough with it that I wanted to write down how it works.
 
-Then I read the tests. One of them checked that the error class did not exist.
+Models are good at producing tests that pass, but that doesn't mean the tests are useful. Sometimes they add cases just to get the coverage number up, and they often miss the edge cases. Sometimes they even test that something doesn't exist. I once removed an error class that nothing used anymore, and ended up with a unit test checking that the class wasn't there. The only way that test can fail is if somebody adds the class back one day, and if the class is gone, I don't see why we'd need a unit test about it not being there.
 
-Think about when that test can fail. Only if someone adds the class back one day. It doesn't check what the code does now. It checks that a deleted thing is still deleted. If the class is gone, why do we need a test for its absence?
+Mutation testing is an old idea, [from the 1970s](https://en.wikipedia.org/wiki/Mutation_testing), and a simple one: you change the code so that it's wrong, run the tests, and check that at least one of them fails. If they all pass, your tests aren't really checking that part of the code.
 
-AI agents write tests like this more often than you'd expect. You ask for tests, you get a green suite and a nice coverage number. Some of those tests protect nothing, and the number won't tell you which.
-
-So who tests the tests? There is an old answer to that, from the 1970s: [mutation testing](https://en.wikipedia.org/wiki/Mutation_testing). You break the code on purpose and see if the tests notice.
+I didn't need mutation testing before, because I was writing the tests myself and the cases were in my control. Now AI writes them, so I started trying it recently. Everything AI produces has to be checked, and I found this useful for reviewing unit tests.
 
 ## What coverage can't see
 
-Here is a small function to work with. Members ship for free. So do orders of 50 and over. Orders from 25 pay 3, everything below pays 6.
+Here is a small function that calculates a shipping fee. Members and orders of 50 or more ship for free, orders from 25 pay 3, and everything below that pays 6.
 
 ```ts title="src/shipping.ts" showLineNumbers
 import { InvalidOrderError } from "./errors";
@@ -35,7 +33,7 @@ export function shippingFee(total: number, isMember: boolean): number {
 }
 ```
 
-Now the tests. I put this file together for the post, with the habits I keep seeing in AI-written tests. It starts like this:
+And here are the tests. I put this file together for the post, but these are the kinds of tests I get from models:
 
 ```ts title="src/shipping.test.ts"
 import { describe, expect, it } from "vitest";
@@ -52,7 +50,7 @@ describe("shippingFee", () => {
   });
 ```
 
-**These assertions accept almost anything.** `toBeDefined()` passes if the fee is 6. It also passes if the fee is 6000.
+`toBeDefined()` would also pass if the fee was 6000, and the second test only checks that the fee is some number.
 
 ```ts title="src/shipping.test.ts"
   it("is free for a large order", () => {
@@ -68,7 +66,7 @@ describe("shippingFee", () => {
   });
 ```
 
-**The edges are missing.** The rules change at 0, 25 and 50. No test uses any of those numbers.
+These three look more serious, but the rules change at 0, 25 and 50, and none of the tests use those numbers.
 
 ```ts title="src/shipping.test.ts"
   it("no longer exports LegacyShippingError", () => {
@@ -77,9 +75,9 @@ describe("shippingFee", () => {
 });
 ```
 
-**This one tests something that isn't there.** `LegacyShippingError` plays the part of our deleted class.
+And this one is the error class from the beginning, with a different name.
 
-Now run it with coverage:
+If you run them with coverage, you get this:
 
 ```text
 Tests        6 passed (6)
@@ -90,13 +88,11 @@ Functions    : 100% ( 1/1 )
 Lines        : 100% ( 5/5 )
 ```
 
-Everything is at 100%, branches included. Coverage counts the code that ran while the tests were running. It doesn't know if anyone checked the result.
+It's 100% everywhere, including branches, because coverage only counts the code that ran while the tests were running. It doesn't know whether any test checked the result.
 
 ## Break it by hand
 
-You don't need a tool to see the idea. Open the function, put a bug in it and run the tests.
-
-First, change `||` to `&&`. Now a big order only ships for free if the buyer is also a member:
+You don't need a tool to try this. Open the function, put a bug in it and run the tests. For example, if you change `||` to `&&`, a big order only ships for free when the buyer is also a member:
 
 ```diff
 -  if (isMember || total >= 50) {
@@ -110,7 +106,7 @@ AssertionError: expected 3 to be +0
 Tests  1 failed | 5 passed (6)
 ```
 
-Good. We broke the code and a test told us. Undo that, and change `>=` to `>`:
+One of the tests fails, as it should. Now undo that and change `>=` to `>`:
 
 ```diff
 -  if (isMember || total >= 50) {
@@ -121,19 +117,17 @@ Good. We broke the code and a test told us. Undo that, and change `>=` to `>`:
 Tests  6 passed (6)
 ```
 
-An order of exactly 50 should ship for free. Now it pays 3, and every test is still green.
+With this change an order of exactly 50 pays 3 when it should ship for free, and all six tests still pass.
 
-That's mutation testing. Coverage asks if the tests ran this line. Mutation testing asks if they would notice when the line is wrong.
+This is the whole idea. Coverage tells you whether your tests ran a line, and mutation testing tells you whether they would fail if that line was wrong.
 
 ## Killed or survived
 
-The idea comes with a few words of its own.
-
-A **mutant** is a copy of your code with one small change in it. If at least one test fails, the mutant is **killed**. That's what you want. If all tests pass, the mutant **survived**, and you have found a bug your tests can't see.
+Each changed version of the code is called a **mutant**. If at least one test fails, the mutant is **killed**, which is what you want. If all the tests pass, it **survived**, which means your tests can't tell the difference between the mutant and the original code. The **mutation score** is the percentage of mutants that were killed.
 
 ![Diagram of a mutant's life: your code gets one small change (>= becomes >) and turns into a mutant, which runs against your tests. If a test failed, the mutant is killed. If nobody noticed, it survived. Caption: break the code on purpose, see who notices](/lab/who-tests-your-ai-tests/mutant-lifecycle.webp)
 
-The changes are simple and mechanical. These are the kinds you'll meet most:
+The changes themselves are small and mechanical. These are the ones you'll see most often:
 
 | Kind | Example | What it asks |
 |---|---|---|
@@ -143,17 +137,13 @@ The changes are simple and mechanical. These are the kinds you'll meet most:
 | **Removed block** | `{ return 0; }` becomes `{}` | Does anyone check the result? |
 | **Text** | `"Order total…"` becomes `""` | Does anyone read the message? |
 
-The **mutation score** is the percentage of mutants your tests killed.
-
-These bugs look too small to matter. But a wrong `>` is a very normal bug, and a test that can't see a swapped comparison will probably miss a bigger mistake on the same line too.
+They may look too small to bother with, but a `>` that should have been `>=` is a very common bug in real code, and if your tests can't see that, they will probably miss a bigger mistake on the same line too.
 
 ## Let a tool break it
 
-Nobody wants to do this by hand for a whole project. A mutation testing tool makes the changes, runs the tests for each one and keeps the list.
+Nobody wants to do this by hand for a whole project, so there are tools that make the changes, run the tests for each one and give you a report. The one I use is [Stryker](https://stryker-mutator.io/), which supports JavaScript, TypeScript, C# and Scala. For Java there is [PIT](https://pitest.org/), and for Python there is [mutmut](https://mutmut.readthedocs.io/en/latest/).
 
-I've been happy with [Stryker](https://stryker-mutator.io/) lately. It covers JavaScript, TypeScript, C# and Scala. Java has [PIT](https://pitest.org/) and Python has [mutmut](https://mutmut.readthedocs.io/en/latest/). The words and the idea are the same in all of them.
-
-Here is Stryker on our function, with the same six tests and the same 100% coverage:
+This is what Stryker reports for our function, with the same six tests:
 
 ```text
 File         | % score | # killed | # survived |
@@ -161,26 +151,24 @@ File         | % score | # killed | # survived |
 shipping.ts  |   55.56 |       10 |          8 |
 ```
 
-It made 18 mutants, and 8 of them survived. I trimmed the table to fit.
+It made 18 mutants and 8 of them survived, even though coverage was at 100%. (I removed a few columns from the table to make it fit.)
 
 ## Reading the survivors
 
-The list of survivors is more useful than the score. Read each one as a review comment. It names the line, shows the bug and tells you that nobody is watching.
+The list of survivors is more useful than the score. You can read it like review comments, because each one shows you a line and a change to that line that no test caught. They mostly fall into three groups.
 
-A survivor usually means one of three things.
-
-**The assertion is too weak.** Here the prices are swapped, and small orders pay less than medium ones:
+The first is weak assertions. Here the prices are swapped, so small orders pay less than medium ones:
 
 ```diff
 -     return total >= 25 ? 3 : 6;
 +     return total < 25 ? 3 : 6;
 ```
 
-Two tests run this line. One checks that a fee exists, the other checks that it's a number. Both are still true.
+Two tests run this line, but one only checks that there is a fee and the other only checks that it's a number, so both still pass.
 
-**An edge is missing.** That's the `> 50` we made by hand. Stryker found it too, and the same gap at 0 and 25.
+The second is missing edges, like the `> 50` we made by hand. Stryker found that one too, and the same problem at 0 and 25.
 
-**It doesn't matter.** Some mutants are fine to leave alone. Take this function:
+The third is mutants that don't matter, like this one:
 
 ```diff
   function larger(a: number, b: number) {
@@ -189,11 +177,11 @@ Two tests run this line. One checks that a fee exists, the other checks that it'
   }
 ```
 
-If `a` and `b` are equal, it makes no difference which one you return. No test can kill this mutant, because nothing is broken. It's called an **equivalent mutant**, and it's one reason a score of 100% is the wrong target.
+If `a` and `b` are equal, it makes no difference which one you return, so no test can ever kill this mutant. These are called **equivalent mutants**, and they are one reason not to aim for a score of 100%.
 
-## The test for nothing
+## Tests that catch nothing
 
-You can also turn the question around. Don't ask which mutants survived. Ask what each test caught:
+Stryker also lists your tests and shows what each of them caught:
 
 ```text
 ✓ returns a fee for a small order (killed 3)
@@ -204,13 +192,13 @@ You can also turn the question around. Don't ask which mutants survived. Ask wha
 ✘ no longer exports LegacyShippingError (covered 0)
 ```
 
-The last line is our deleted class. `covered 0` means the test never reached any of the changed code. You can break `shippingFee` in 18 different ways and this test won't notice one of them. That doesn't always make a test useless, but it's a good reason to open it and ask what it's for. Here the answer is nothing, so delete it.
+The last line is our error class. `covered 0` means the test never ran any of the code that Stryker changed, so you can break `shippingFee` in 18 different ways and it won't notice. That doesn't always make a test useless, since it might be checking something outside the files you're mutating, but it's a good reason to open it and ask what it's for. In this case I'd just delete it.
 
-Don't delete the `~` tests just because they have no kills. Stryker stops at the first test that fails, and only that one gets the credit. When I let every test run to the end, the other five all had kills. The absence test was still at zero.
+I wouldn't delete the `~` tests for having no kills, though. By default Stryker stops at the first test that fails, and only that test is counted. When I turned that off and let all the tests run, the other five had kills and the error class test still had none.
 
-## Giving it back to the agent
+## Giving it back to the model
 
-"Improve the tests" gets you more tests of the same kind. A survivor gives the agent something exact to work on:
+If you just ask the model to improve the tests, you'll probably get similar tests again. It's better to give it the survivors, because then it has something specific to fix:
 
 ```text
 These mutants survived in src/shipping.ts:
@@ -228,9 +216,9 @@ Rules: members ship free. Orders of 50 and over ship free.
 Orders from 25 pay 3. Orders below 25 pay 6.
 ```
 
-The part about the rules matters most. I'll come back to it.
+The part about the pricing rules is the most important one, and I'll explain why below.
 
-This is the kind of test file you want at the end:
+The result should look something like this:
 
 ```ts title="src/shipping.test.ts" expandable={false}
 import { describe, expect, it } from "vitest";
@@ -264,17 +252,17 @@ describe("shippingFee", () => {
 | **Mutants killed** | 10 of 18 | 17 of 18 |
 | **Mutation score** | 55.56% | 94.44% |
 
-Coverage didn't move. By that number, the two files are equally good.
+Coverage is the same in both cases, so if you only looked at that number, you wouldn't know that anything had changed.
 
-The one still alive replaces the error message with an empty string. I left it there. A test that repeats the message word for word breaks every time someone fixes a typo. If the message is part of your API, test it. If not, let it live.
+The mutant that's still alive replaces the error message with an empty string. I left it alone, because a test that repeats the whole message breaks every time someone fixes a typo in it. If something depends on that message, then it's worth testing.
 
-Be careful with the score here. If you tell an agent to reach 100%, you'll get the coverage problem again under a new name.
+I also wouldn't tell a model to get the score to 100%, because then you'd have the same problem you had with coverage.
 
 ## What it won't catch
 
-Mutation testing has two big blind spots, and AI-written tests fall into both.
+There are two things mutation testing can't help you with, and both of them happen with AI-written tests.
 
-**It doesn't know what the code should do.** Say the function has a bug: `total > 50` where the rule says 50 and over. The agent reads the code, sees that an order of 50 pays 3, and writes a test for that:
+The first is that it doesn't know what the code is supposed to do. Say the function has a bug, and it checks `total > 50` when the rule says 50 and over. The model reads the code, sees that an order of 50 pays 3, and writes a test that expects exactly that:
 
 ```ts
 it("charges 3 for a total of 50", () => {
@@ -282,28 +270,18 @@ it("charges 3 for a total of 50", () => {
 });
 ```
 
-I ran this version too, with the bug in the code and the wrong value in the tests. The mutation score was 94.44%, exactly the same as the good version. The tests hold the code firmly in place. It's just the wrong place.
+I tried this version too, with the bug in the code and the wrong value in the tests, and the mutation score was 94.44%, the same as the correct version. The tests are now protecting the bug, because if someone fixes the code, they'll fail. This is why the prompt above includes the pricing rules: the expected values have to come from somewhere other than the code.
 
-This is why the prompt above gives the agent the rules. If the expected values come from the code, the tests can only say that the code does what it does.
+The second is code that isn't there. Mutants are made from the lines you have, so if you forgot a check, there is nothing to change. For example, `shippingFee(NaN, false)` returns 6, because every comparison with `NaN` is false, and no mutant will point that out.
 
-**It can't break code that isn't there.** Mutants are made from lines you have. If you forgot a check, there is nothing to change. `shippingFee(NaN, false)` returns 6, because every comparison with `NaN` is false. Nobody thought about it, and no mutant will bring it up.
-
-Both of these still need a person who knows the rules. [Agents won't tell you you're wrong](/writing/accidental-engineering-manager), and a mutation score won't either.
+So you still need someone who knows the rules to read the tests. I wrote before that [models won't tell you you're wrong](/writing/accidental-engineering-manager), and a good mutation score won't either.
 
 ## Try it on one file
 
-Mutation testing is slow, because the tests run again for every mutant. Don't start with the whole repo. Pick one file where an agent wrote the tests and the coverage looks great.
-
-If you don't want to install anything yet, do it by hand. Change one comparison, run the tests and see what happens. With Stryker [set up](https://stryker-mutator.io/docs/stryker-js/getting-started/), it's one command:
+Mutation testing is slow, because the tests run again for every mutant, so I wouldn't start with a whole repo. Pick one file where a model wrote the tests and the coverage looks great. You can break a few things by hand first, or [set up Stryker](https://stryker-mutator.io/docs/stryker-js/getting-started/) and run it on that file:
 
 ```bash
 npx stryker run --mutate src/shipping.ts
 ```
 
-Then:
-
-1. Read the survivors. Each one is a weak assertion, a missing edge or something you can live with.
-2. Look for tests that never touch a mutant and ask what they protect.
-3. Compare the expected values with the requirements, not with the code.
-
-A tool can help you with the first two. The third one is still yours.
+Then go through the survivors, look for tests that didn't touch any mutant, and check the expected values against the requirements instead of the code.
