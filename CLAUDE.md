@@ -57,6 +57,7 @@ Personal website for Mehmet Fahri Özmen (mehmetfahriozmen.dev). Built with Next
   5. Verify with Playwright — visual confirmation
   6. Then commit
 - After ANY change to galaxy positions, angles, offsets, or tech cluster data, always run `npm test` before committing. If tests fail, fix the overlaps before proceeding.
+- Mutation testing (StrykerJS, `lib/` only): `npm run test:mutation -- --mutate lib/<file>.ts` after writing tests for a `lib/` file. Read the survivors — each is a missing assertion, a missing edge, or something to accept. No score threshold: don't write tests just to raise the number. A full run takes about 4 minutes; results are reused between runs (`--force` to rerun).
 - For visual QA and browser testing, use the Playwright MCP plugin directly (launch browser, navigate, screenshot, hover via tool commands). Do NOT install playwright as an npm package or write standalone Playwright script files.
 
 ## Visual QA
