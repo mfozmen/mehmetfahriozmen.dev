@@ -8,8 +8,8 @@ export default defineConfig({
     },
   },
   test: {
-    // Agent worktrees under .claude/ hold stale copies of the suite.
-    exclude: [...configDefaults.exclude, ".claude/**"],
+    // Agent worktrees (.claude/) and Stryker sandboxes hold copies of the suite.
+    exclude: [...configDefaults.exclude, ".claude/**", ".stryker-tmp/**"],
     coverage: {
       provider: "v8",
       reporter: ["text", "lcov"],
