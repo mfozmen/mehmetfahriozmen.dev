@@ -23,7 +23,7 @@ coverImage: "/writing/[slug]/cover.webp"
 
 - **Deadpan humor** — observations delivered straight-faced, absurdity presented as normal
 - **Thought-provoking questions** over prescriptive answers — don't tell the reader what to think
-- **Short, punchy copy** — no verbose paragraphs, no filler
+- **Plain, connected copy** — no filler, but no telegraph style either. Join related facts with because, but, so and which, the way a person explains something
 - **Leave deliberate ambiguities unanswered** when that's the honest position — not every section needs a neat resolution
 - **No neat endings** — if you don't have the answer, say so. Don't manufacture closure
 
@@ -40,11 +40,11 @@ A **learning journal across all engineering topics**: backend, leadership, AI, a
 
 ## Structure Principles
 
-- **Hook first** — open with a scene, contradiction, or observation. No throat-clearing
+- **Open with the subject** — say what the post is about, or why you are writing it, in the first sentence or two. Never stage a moment to hook the reader (see "The First Paragraph" in the blog-writer skill). No throat-clearing
 - **Sections earn their place** — every section must say something the previous one didn't. If two sections feel similar, merge or cut
 - **No section dividers** — never put `---` between sections. The single exception is the `---` before the `_Sources_` footnote at the end.
 - **No bullet-point lists in the article body** — write in prose. Lists kill the voice
-- **Internal rhythm** — alternate between short punchy lines and longer reflective passages
+- **Internal rhythm** — let sentence length follow the content. A short line works when it is rare; several in a row, or one at the end of every paragraph, read as machine-written
 
 ## Illustrations
 

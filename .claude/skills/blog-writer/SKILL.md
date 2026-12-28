@@ -70,17 +70,48 @@ Every post opens with a blockquote. Rules:
 > What they don't mention — the old one hasn't finished collapsing yet.
 ```
 
+### The First Paragraph
+
+The author flagged this on a Lab Day draft: "every AI article now starts by narrating a sequence, a moment." It applies to every post on the site.
+
+- **Never open the body with a staged moment**: two or three clipped sentences that set a scene, a one-line twist, then a rhetorical question.
+
+  > ❌ "We removed an error class from a codebase. Nothing used it anymore, so it went. The unit tests were green. Then I read the tests."
+  >
+  > ❌ "This post is about mutation testing, and how I use it to review the tests that AI agents write." (an announcement, not an opening)
+  >
+  > ✅ "I've been using mutation testing lately to review the tests that AI models write, and I'm happy enough with it that I wanted to write down how it works."
+
+- **Say the subject or the reason for writing in the first sentence or two.** That can be a claim, something you've been doing or reading, a reaction to somebody's article, or a link back to an earlier post (*The Map* opens this way).
+- **A story goes inside a paragraph, told in connected sentences**, at the point where it supports something. Keep it close to how the author told it, and don't save its ending for a separate line. A post whose subject *is* an event can still start with the event; tell it as facts, with names and dates (*The Moon, Again*).
+- **Read human writing before drafting.** Read the openings of at least three posts on the subject by working engineers, written before 2022, and note how they start and join their sentences. Learn the moves, never copy the lines. In the nine we compared (Fowler, Dan Luu, Hillel Wayne, Julia Evans, Atwood, Spolsky, Uncle Bob, MacIver, antirez), none staged a scene.
+- **Don't fake being human.** No planted typos, invented feelings or made-up anecdotes. If a first-person sentence says something the author hasn't told you, ask about it.
+
+The opening blockquote keeps its own rules above. Its setup-and-punchline shape is one more reason for the first paragraph not to have one.
+
 ### Sentence Mechanics
 
 - **Never start a sentence with "Or."** It reads as a dropped fragment rather than a deliberate cut. Rewrite it as a full sentence, or fold it into the preceding one. Sentence-initial **"And"** and **"But"** are in-register and used throughout the corpus (*the-ant-colony*, *the-moon-again*, *the-nuclear-reactor-in-your-codebase*); "Or" appears in none of them. Check every draft for `^Or ` and `. Or ` before review.
 
-- **Plain sentences over constructed ones.** If a sentence has to be re-read to be parsed, it fails, however elegant it is. Symptom: an abstraction carrying a clever relative clause. Cure: say the lived version in short sentences.
+- **Plain sentences over constructed ones.** If a sentence has to be re-read to be parsed, it fails, however elegant it is. Symptom: an abstraction carrying a clever relative clause. Cure: say the lived version in plain words. Plain does not mean clipped, see the next rule.
 
   > ❌ "Developers aren't storage. They're people who were mid-thought when the calendar interrupted them."
   >
-  > ✅ "People have lives. Somebody's kid gets sick. Somebody takes two weeks off and comes back to four hundred emails. Somebody spends Tuesday on a production incident and never gets back to the feature."
+  > ✅ "People have lives, so somebody's kid gets sick, or somebody takes two weeks off and comes back to four hundred emails. Somebody else spends Tuesday on a production incident and never gets back to the feature."
 
-- **Write for a reader whose first language is not English.** Most of this audience is not native. Use the everyday word: "the problem here is simple" over "the argument was that", "shows" over "demonstrates", "so" over "consequently". No essay-critic register ("the argument", "the notion", "what the piece contends"), no Latinate verbs where a plain one exists, no idioms that only land for native speakers. Short sentences do this work almost by themselves.
+- **Connect the sentences.** A run of short, separate sentences is as much of a tell as an ornate one. When two facts belong together, join them with because, but, so, which or and. Don't close paragraphs on a punchline, and don't stack bold-led fragments where a normal paragraph would do.
+
+  > ❌ "Two tests run this line. One checks that a fee exists, the other checks that it's a number. Both are still true."
+  >
+  > ✅ "Two tests run this line, but one only checks that there is a fee and the other only checks that it's a number, so both still pass."
+
+- **Write for a reader whose first language is not English.** Most of this audience is not native. Use the everyday word: "the problem here is simple" over "the argument was that", "shows" over "demonstrates", "so" over "consequently". No essay-critic register ("the argument", "the notion", "what the piece contends"), no Latinate verbs where a plain one exists, no idioms that only land for native speakers. Everyday words do most of this work; the sentences don't have to be short, only easy to follow in one read.
+
+- **The author is not a native speaker either, and first-person lines should sound like the author.** When a thought arrives in Turkish, keep its order and its plain words instead of finding the smooth English idiom for it.
+
+  > ❌ "I never needed it in the past." (rejected as too native)
+  >
+  > ✅ "I didn't need mutation testing before, because I was writing the tests myself and the cases were in my control."
 
 - **Referring back to an earlier post: give the idea, not the scene, and say it in the terms of the post you are writing now.** Link it by title, then state the problem in two or three short sentences. Do not re-stage the anecdote — it belongs to the post that told it, and a reader who followed the link reads it twice. Do not summarise the old post's whole subject either; take the one strand this post continues. Three tries on *The Map* landed here:
 
@@ -112,7 +143,7 @@ Every post opens with a blockquote. Rules:
 
 - **A paragraph gets one job.** When a sentence pair concedes something obvious and the next sentences turn to the real subject, split them. Two short paragraphs read faster than one paragraph that changes direction in the middle.
 
-- **Never write from the middle of a book.** No sentence should assume the reader is still holding three earlier clauses in mind. One idea per sentence; break long ones at the natural "and" or "because" seam. Concrete everyday events beat abstract nouns — the sick kid and the two weeks off, not "attention", "working memory" or "cognitive load". Read it aloud: if you have to slow down to keep the referents straight, split it.
+- **Never write from the middle of a book.** No sentence should assume the reader is still holding three earlier clauses in mind. If a sentence makes the reader go back, break it at the natural "and" or "because" seam. If it reads in one go, leave it whole. Concrete everyday events beat abstract nouns — the sick kid and the two weeks off, not "attention", "working memory" or "cognitive load". Read it aloud: if you have to slow down to keep the referents straight, split it.
 
 
 ### Section Headings
@@ -259,7 +290,7 @@ When asked to review a blog post, evaluate it across these dimensions. Be honest
 Read only the opening quote block and first paragraph. Then answer:
 - Do I know what this post is about?
 - Do I want to keep reading?
-- Is there a hook — a contradiction, a question, an unexpected observation?
+- Does the first paragraph name the subject or the reason for writing, without staging a scene to get there?
 
 If the answer to any of these is "no", the opening needs work. The reader decides in 3 seconds. Everything else is irrelevant if the opening fails.
 
@@ -308,6 +339,8 @@ Scan for these signals:
 8. **Wisdom-shaped emptiness** — "the work is the work," "the answer is in the question," "we are what we measure." Empty-koan cadence that sounds profound and says nothing.
 9. **Self-telegraphing conclusions** — "And that, in the end, is the real lesson," "Perhaps that's the point," "Which is, ultimately, what it's all about."
 10. **Sentence-opening uniformity** — multiple paragraphs opening with the same construction ("There is…," "It is…," "The fact that…") in close succession.
+11. **Staged opening** — a scene set in clipped sentences, then a twist or a question. One occurrence is enough to flag; see "The First Paragraph".
+12. **Clipped rhythm** — three or more short declaratives in a row, or paragraph after paragraph ending on a short punchline. Check the whole draft, not only the opening.
 
 How to report this dimension:
 
@@ -323,6 +356,7 @@ After the checklist above, run the `unslop` skill in report-only mode on the pos
 - **Prose only.** Skip frontmatter, code blocks, `TicketBlock` contents and image markup.
 - **This skill's voice wins.** Unslop presets (`crisp`, `warm`, …) do not override the Field Notes voice. If an unslop suggestion contradicts a rule here (e.g. it smooths a deliberate hard cut, adds a transition, or prescribes advice), drop it.
 - **Merge, don't duplicate.** Fold unslop's flags into the Human Authorship Signal report above; note which ones only unslop caught.
+- **A clean scan proves little.** The scanners passed the staged opening that the author rejected on sight. Read the draft aloud for categories 11 and 12 yourself.
 - **Report, don't rewrite.** Same rule as above: quote and propose, never apply without the author's go-ahead. Use `/unslop rewrite` only when the author asks for it.
 - If the unslop skill is not installed, say so and rely on the checklist above.
 
