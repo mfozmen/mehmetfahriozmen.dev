@@ -20,6 +20,7 @@
     "lint": "eslint",
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
+    "test:mutation": "stryker run",
     "check:overlaps": "vitest run __tests__/galaxyOverlap.test.ts",
     "release": "release-it"
   },
@@ -38,6 +39,8 @@
   },
   "devDependencies": {
     "@release-it/conventional-changelog": "^10.0.6",
+    "@stryker-mutator/core": "^10.3.0",
+    "@stryker-mutator/vitest-runner": "^10.3.0",
     "@tailwindcss/postcss": "^4",
     "@types/node": "^20",
     "@types/react": "^19",
