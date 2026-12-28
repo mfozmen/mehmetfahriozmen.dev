@@ -1,9 +1,12 @@
 "use client";
 
-import { useState, useRef, useEffect, type ReactNode } from "react";
+import { createContext, useContext, useState, useRef, useEffect, type ReactNode } from "react";
 import { extractTextContent } from "@/lib/mdxUtils";
 
 const DEFAULT_MAX_HEIGHT = 400;
+
+// Inline and fenced `text` code get the same attributes; only a fence sits inside <pre>.
+const InsideFence = createContext(false);
 
 function CopyButton({ code }: Readonly<{ code: string }>) {
   const [copied, setCopied] = useState(false);
@@ -60,26 +63,30 @@ export function CodePre({ children, ...props }: Readonly<Record<string, unknown>
     <pre ref={preRef} {...props} className={`group relative overflow-x-auto rounded-lg border border-[#BA7517]/10 p-5 text-[13px] leading-relaxed ${hasLabel && !hideCopy ? "pt-10" : ""}`}>
       {!hideCopy && <LanguageBadge lang={lang} />}
       {!hideCopy && <CopyButton code={code} />}
-      {children}
+      <InsideFence.Provider value={true}>{children}</InsideFence.Provider>
     </pre>
   );
+}
+
+// Read from the DOM: the <pre> can reach the client lazily, so its props aren't available here.
+// null = short enough to show whole.
+function collapseHeight(block: HTMLElement): number | null {
+  const pre = block.querySelector("pre");
+  if (!pre || pre.dataset.expandable === "false") return null;
+  const limit = Number(pre.dataset.maxHeight) || DEFAULT_MAX_HEIGHT;
+  return block.scrollHeight > limit ? limit : null;
 }
 
 export function CodeBlockFigure({ children, ...props }: Readonly<Record<string, unknown> & { children?: ReactNode }>) {
   const ref = useRef<HTMLDivElement>(null);
   const [isCollapsed, setIsCollapsed] = useState(true);
-  const [needsCollapse, setNeedsCollapse] = useState(false);
-
-  const expandable = props["data-expandable"] !== "false";
-  const maxHeight = Number(props["data-max-height"]) || DEFAULT_MAX_HEIGHT;
+  const [maxHeight, setMaxHeight] = useState<number | null>(null);
 
   useEffect(() => {
-    if (!expandable || !ref.current) return;
-    const height = ref.current.scrollHeight;
-    setNeedsCollapse(height > maxHeight);
-  }, [expandable, maxHeight]);
+    if (ref.current) setMaxHeight(collapseHeight(ref.current));
+  }, []);
 
-  const showCollapse = expandable && needsCollapse && isCollapsed;
+  const showCollapse = maxHeight !== null && isCollapsed;
 
   return (
     <div className="my-8" ref={ref} style={showCollapse ? { maxHeight, overflow: "hidden", position: "relative" } : undefined}>
@@ -97,7 +104,7 @@ export function CodeBlockFigure({ children, ...props }: Readonly<Record<string, 
           </button>
         </div>
       )}
-      {expandable && needsCollapse && !isCollapsed && (
+      {maxHeight !== null && !isCollapsed && (
         <div className="mt-2 text-center">
           <button
             type="button"
@@ -113,13 +120,8 @@ export function CodeBlockFigure({ children, ...props }: Readonly<Record<string, 
 }
 
 export function InlineCode({ children, ...props }: Readonly<Record<string, unknown> & { children?: ReactNode }>) {
-  const lang = props["data-language"] as string | undefined;
-  const childArray = Array.isArray(children) ? children : [children];
-  const lineCount = childArray.filter(
-    (c) => typeof c === "object" && c !== null && "props" in c && (c as { props: Record<string, unknown> }).props["data-line"] !== undefined
-  ).length;
-  const isFencedBlock = lang !== undefined && (lang !== "text" || lineCount > 1);
-  if (isFencedBlock) {
+  const isFenced = useContext(InsideFence);
+  if (isFenced) {
     return <code {...props}>{children}</code>;
   }
   const hasTheme = "data-theme" in props;

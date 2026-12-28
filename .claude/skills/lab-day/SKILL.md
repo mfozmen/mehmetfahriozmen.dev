@@ -15,6 +15,7 @@ Trigger: any task involving /lab route, Lab Day content, technical blog posts, c
 - Not an essay or opinion piece (that's Field Notes under /writing)
 - Not documentation or a dry spec
 - Not a beginner tutorial that over-explains fundamentals
+- Not a tool walkthrough. Teach the concept first, by hand if possible, and bring the tool in as the example. Link to the tool's own docs for installation and config
 - Not AI-generated slop — the writing is authentic, from real experience
 
 ## Content Structure
@@ -34,8 +35,9 @@ tags: ["tag1", "tag2"]
 Rules:
 - Title MUST start with "Lab Day: " prefix
 - Title (after prefix) under 60 characters
-- **Title must be SEO-friendly** — use searchable keywords that developers would actually type into Google. The title is not a tagline or essay headline. It should clearly describe what the post teaches. Good: "Building Skills for AI Coding Agents". Bad: "Teach Your AI How You Work".
+- **Title must pull the reader in: short, simple, and about what the post answers.** A plain question or claim beats a list of keywords. Put the search terms the title leaves out (tool names, the technique) in the description and tags. Good: "Who Tests Your AI's Tests?", "Building Skills for AI Coding Agents". Bad: "Mutation Testing AI-Written Tests with Stryker" (keyword list), "Teach Your AI How You Work" (says nothing about the topic).
 - description 100–160 characters (hard gate, `__tests__/lab.test.ts`)
+- **slug follows the title**, minus the prefix and filler words. When the title changes before publishing, rename the slug, the MDX file and `public/lab/[slug]/` with it ("Who Tests Your AI's Tests?" → `who-tests-your-ai-tests`). Never change a published slug
 - date in YYYY-MM-DD format
 - coverImage is always exactly `"/lab/lab-day-cover.webp"` — this is a fixed value, never changes between posts
 - tags: relevant technical keywords, lowercase
@@ -78,6 +80,7 @@ After every draft or edit, and before publishing, run the `unslop` skill in repo
 - **Every fenced code block must have a language identifier.** Use `text` for non-code content (plain output, ASCII, generic formatting). Never leave a fence unlabeled — it creates visual inconsistency with labeled blocks.
 - Code examples must be complete enough to understand — no "..." handwaving in critical parts
 - If a code block is long, break it into pieces with explanation between each piece
+- **Run every example before publishing it.** Build it in the scratchpad, run it, and paste the real output; trim it if needed and say so. Check the claims about a tool's output too (a second run with another option showed that Stryker's `~` tests were not useless)
 - Comment sparingly inside code — explain in prose above or below
 
 **Code block features available:**
@@ -86,7 +89,7 @@ After every draft or edit, and before publishing, run the `unslop` skill in repo
 - **Line highlighting** — ` ```ts {4-6} ` highlights specific lines with amber tint
 - **Line numbers** — ` ```ts showLineNumbers ` enables line numbers
 - **Diff highlighting** — prefix lines with `+` or `-` for before/after examples
-- **Collapse for long blocks** — blocks > 400px auto-collapse with "Show more" button. Override with `expandable={false}` or `maxHeight={600}` in the fence meta
+- **Collapse for long blocks** — blocks > 400px auto-collapse with "Show more" button. Override with `expandable={false}` or `maxHeight={600}` in the fence meta. If the line that makes the point would land under the fold, first try splitting the block with prose between the pieces
 - **Markdown examples must always use `<MarkdownDemo>`.** When showing markdown content as an example, always wrap it with `<MarkdownDemo>` for the source/rendered toggle — never use a plain ` ```markdown ` code block. The rendered view shows readers what the content actually looks like as a document, not just raw syntax, and using one consistent component for all markdown examples avoids visual mismatch within a post:
   ```
   <MarkdownDemo>
