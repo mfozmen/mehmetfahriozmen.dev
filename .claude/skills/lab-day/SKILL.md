@@ -43,11 +43,12 @@ Rules:
 - tags: relevant technical keywords, lowercase
 
 ### Post Structure
-1. **Open with the problem.** Why does this matter? What's broken or missing? The reader should recognize their own pain in the first few paragraphs.
-2. **Explain the context.** What does the reader need to understand before the solution makes sense? Keep this tight — only what's necessary.
-3. **Build the solution step by step.** Walk through it. Show code. Explain decisions. Don't skip steps — if you thought about it, the reader needs to think about it too.
-4. **Show before/after or input/output.** Make the impact concrete. What did it look like without this? What does it look like now?
-5. **Close with practical takeaways.** Short. What should the reader do next? No inspirational fluff.
+1. **Say what the post is about in the first sentence or two, and why you're writing it.** Never open with a staged moment: three clipped sentences that set a scene, a one-line twist, then a rhetorical question ("We removed an error class. Nothing used it, so it went. The tests were green."). It is the most recognizable AI opening there is. A real anecdote goes inside a paragraph, told in normal connected sentences. None of the nine pre-2022 engineering posts we compared (Fowler, Dan Luu, Julia Evans, Joel Spolsky, Uncle Bob, antirez…) opened with a scene. Before drafting, follow "The First Paragraph" in the blog-writer skill, including reading a few human-written posts on the subject
+2. **Open with the problem.** Why does this matter? What's broken or missing? The reader should recognize their own pain in the first few paragraphs.
+3. **Explain the context.** What does the reader need to understand before the solution makes sense? Keep this tight — only what's necessary.
+4. **Build the solution step by step.** Walk through it. Show code. Explain decisions. Don't skip steps — if you thought about it, the reader needs to think about it too.
+5. **Show before/after or input/output.** Make the impact concrete. What did it look like without this? What does it look like now?
+6. **Close with practical takeaways.** Short. What should the reader do next? No inspirational fluff.
 
 ### Tone
 - Direct, clear, no filler
@@ -56,13 +57,14 @@ Rules:
 - Deadpan humor is welcome but never forced — if it doesn't come naturally, skip it
 - Never: "In this article, we will explore..." / "Let's dive in!" / "Without further ado"
 - Never use "journey" or "game-changer" or "dive deep"
-- Plain sentences over constructed ones. If a sentence has to be re-read to be parsed, split it. One idea per sentence, concrete nouns over abstractions — the same bar as Field Notes (see the blog-writer skill, "Sentence Mechanics").
+- Plain sentences over constructed ones. If a sentence has to be re-read to be parsed, split it. Plain does not mean clipped: join related facts with because, but, so and which, the way people explain things, and don't end paragraphs on a punchline. Concrete nouns over abstractions — the same bar as Field Notes (see the blog-writer skill, "Sentence Mechanics").
 
 ### Unslop Pass
 After every draft or edit, and before publishing, run the `unslop` skill in report-only mode on the post body (`/unslop cleanup --report <file>`). Same rules as the blog-writer skill's "Unslop pass":
 - Prose only — skip frontmatter, code blocks, `TicketBlock` contents and image markup
 - The Lab Day tone above wins over unslop presets; drop suggestions that contradict it
 - Quote each flag with a proposed fix; don't apply fixes without the author's go-ahead (`/unslop rewrite` only on request)
+- A clean scan proves little: it passed an opening the author rejected on sight. Read the draft yourself for staged scenes, runs of clipped sentences and punchline paragraph endings
 - If the unslop skill is not installed, say so and continue
 
 ### Section Headings
