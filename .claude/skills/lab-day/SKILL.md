@@ -15,6 +15,7 @@ Trigger: any task involving /lab route, Lab Day content, technical blog posts, c
 - Not an essay or opinion piece (that's Field Notes under /writing)
 - Not documentation or a dry spec
 - Not a beginner tutorial that over-explains fundamentals
+- Not a tool walkthrough. Teach the concept first, by hand if possible, and bring the tool in as the example. Link to the tool's own docs for installation and config
 - Not AI-generated slop — the writing is authentic, from real experience
 
 ## Content Structure
