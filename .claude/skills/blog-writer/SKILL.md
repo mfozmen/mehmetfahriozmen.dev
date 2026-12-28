@@ -483,15 +483,22 @@ The share text is not a summary of the post. It is the author, in his own voice,
 ### Voice (non-negotiable)
 
 - **The author does this work. He is not confessing.** Never open with "I've skipped this myself" or any self-deprecating admission that undercuts the expertise. The stance is: *I do this properly, it isn't hard, and it still surprises me how few teams do.* Surprise at rarity, never guilt.
-- **Humanize means warm and direct, not soft.** First person, concrete scenes, a question at the end. It does not mean hedging, apologising, or making the practice sound optional.
+- **Open with the subject, the same as a post.** The first sentence says what the author has been doing, noticed or thinks. No staged moment, no twist held back for the second paragraph, and no "This post is about…" announcement. "The First Paragraph" and "Connect the sentences" in Part 1 apply here too.
+- **Humanize means warm and direct, not soft.** First person, concrete details, a question at the end. It does not mean hedging, apologising, or making the practice sound optional.
 - **Keep the credibility details.** "Not sloppy teams — good ones, shipping to millions, with a QA chapter and a Jira admin" survived every trim. Specifics that establish *who* skips this (strong teams) are what make the observation land; a compressed "good teams, too" reads thinner and was passed over.
 - **Name the know-how.** List the actual artifacts the post teaches, plainly, as a mini table of contents: *an epic that can actually close, a story with a real benefit line, acceptance criteria written before anyone opens an editor.* This is what sells a technical reader; wit alone does not.
 - **End with an invitation, not an announcement.** "Would like to hear if it matches what you see in your teams." Dialogue, not broadcast.
-- **No spoilers.** Never quote the post's best lines. Paraphrase the scene loosely (the four-people-four-versions image is fine; "it's that it doesn't" and "merged guess" are not).
+- **No spoilers.** Never quote the post's best lines. Paraphrase a story from the post loosely (the four-people-four-versions image is fine; "it's that it doesn't" and "merged guess" are not).
 
 ### LinkedIn — shape that worked
 
-**Default: short, and curious.** Three tiny paragraphs, ~50–60 words: a scene the reader recognises, a turn that withholds the answer, one line on what the post covers. This is what *The Map* went out with, after a 130-word draft was rejected as too long:
+**Default: short.** Two or three small paragraphs, ~50–60 words in connected sentences: what the author has been doing or noticed, why it matters now, and what the post covers. Leave the details for the post, but don't tease with a withheld answer.
+
+A first sentence in the right register, from the mutation testing post:
+
+> ✅ "I've been using mutation testing lately to review the tests that AI models write, and I'm happy enough with it that I wanted to write down how it works."
+
+*The Map* went out with the text below, after a 130-word draft was rejected as too long. Keep its length, not its shape: it stages a meeting, clips the sentences and holds back the answer.
 
 > Someone in a meeting asks "who else uses this?" Normally that's a day of grepping, reading and asking around, and you're still not sure.
 >
@@ -501,11 +508,11 @@ The share text is not a summary of the post. It is the author, in his own voice,
 
 **Longer, ~110–140 words, only when naming the know-how is what sells** — a how-to essay whose artifacts are the point (*The First Button*). Every sentence still has to be concrete.
 
-1. **The surprising observation + a scene.** What the author keeps seeing, who it happens to, one lived image.
+1. **The surprising observation.** What the author keeps seeing and who it happens to, with one concrete detail inside the paragraph.
 2. **What I do, why it's cheap, why now.** The artifacts by name, the cost ("half an hour"), and the AI turn in one clause.
 3. **"I wrote it up, with the examples I actually use" + a question.**
 
-Exemplar (used for *The First Button*, 2026-09-06):
+Exemplar (used for *The First Button*, 2026-09-06). Its opening is right, because the first sentence is the observation itself. Its runs of short fragments predate the "Connect the sentences" rule, so don't copy those:
 
 > Something that still surprises me: how few teams actually write their stories down. Not sloppy teams — good ones, shipping to millions, with a QA chapter and a Jira admin. The feature gets explained in a meeting, everyone nods, and by Monday it lives in four people's heads in four slightly different versions.
 >
@@ -515,7 +522,7 @@ Exemplar (used for *The First Button*, 2026-09-06):
 
 ### X/Twitter
 
-- 2–3 sentences + link. Same stance, compressed: the surprise, the scene, "wrote up how".
+- 2–3 sentences + link. Same stance, compressed: the observation, why it matters now, "wrote up how".
 - Drop the credibility list; keep "good teams, too".
 
 ### Turkish version
