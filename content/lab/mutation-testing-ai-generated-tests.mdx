@@ -1,0 +1,293 @@
+---
+title: "Lab Day: Who Tests Your AI's Tests?"
+description: "AI-written tests can reach 100% coverage and still prove very little. How to review them with mutation testing, using StrykerJS and Vitest."
+date: "2026-12-28"
+slug: "mutation-testing-ai-generated-tests"
+coverImage: "/lab/lab-day-cover.webp"
+tags: ["testing", "mutation-testing", "stryker", "vitest", "ai"]
+---
+
+We removed an error class from a codebase. Nothing used it anymore, so it went. The unit tests were green.
+
+Then I read the tests. One of them checked that the error class did not exist.
+
+Think about when that test can fail. Only if someone adds the class back one day. It doesn't check what the code does now. It checks that a deleted thing is still deleted. If the class is gone, why do we need a test for its absence?
+
+AI agents write tests like this more often than you'd expect. You ask for tests, you get a green suite and a nice coverage number. Some of those tests protect nothing, and the number won't tell you which.
+
+Mutation testing can tell you a lot of it. I've been happy with [Stryker](https://stryker-mutator.io/) lately, so this post uses it. It won't catch everything, and the end of the post covers what it misses.
+
+## What coverage can't see
+
+Here is a small function to work with. Members ship for free. So do orders of 50 and over. Orders from 25 pay 3, everything below pays 6.
+
+```ts title="src/shipping.ts" showLineNumbers
+import { InvalidOrderError } from "./errors";
+
+export function shippingFee(total: number, isMember: boolean): number {
+  if (total < 0) {
+    throw new InvalidOrderError("Order total cannot be negative");
+  }
+  if (isMember || total >= 50) {
+    return 0;
+  }
+  return total >= 25 ? 3 : 6;
+}
+```
+
+Now the tests. I put this file together for the post, with the habits I keep seeing in AI-written tests. It starts like this:
+
+```ts title="src/shipping.test.ts"
+import { describe, expect, it } from "vitest";
+import * as errors from "./errors";
+import { shippingFee } from "./shipping";
+
+describe("shippingFee", () => {
+  it("returns a fee for a small order", () => {
+    expect(shippingFee(10, false)).toBeDefined();
+  });
+
+  it("returns a number for a medium order", () => {
+    expect(typeof shippingFee(30, false)).toBe("number");
+  });
+```
+
+**These assertions accept almost anything.** `toBeDefined()` passes if the fee is 6. It also passes if the fee is 6000.
+
+```ts title="src/shipping.test.ts"
+  it("is free for a large order", () => {
+    expect(shippingFee(100, false)).toBe(0);
+  });
+
+  it("does not charge members a negative fee", () => {
+    expect(shippingFee(10, true)).not.toBeLessThan(0);
+  });
+
+  it("throws for a negative total", () => {
+    expect(() => shippingFee(-1, false)).toThrow();
+  });
+```
+
+**The edges are missing.** The rules change at 0, 25 and 50. No test uses any of those numbers.
+
+```ts title="src/shipping.test.ts"
+  it("no longer exports LegacyShippingError", () => {
+    expect(errors).not.toHaveProperty("LegacyShippingError");
+  });
+});
+```
+
+**This one tests something that isn't there.** `LegacyShippingError` plays the part of our deleted class.
+
+Now run it with coverage:
+
+```text
+Tests        6 passed (6)
+
+Statements   : 100% ( 5/5 )
+Branches     : 100% ( 8/8 )
+Functions    : 100% ( 1/1 )
+Lines        : 100% ( 5/5 )
+```
+
+Everything is at 100%, branches included. Coverage counts the code that ran while the tests were running. It doesn't know if anyone checked the result.
+
+## Break it on purpose
+
+Mutation testing asks a different question: if this code were wrong, would a test fail?
+
+The tool makes a small change in your code. It turns `>=` into `>`, or replaces a condition with `true`. Each changed version is called a mutant. Then it runs your tests against it.
+
+If a test fails, the mutant is **killed**. If every test still passes, the mutant **survived**. You now have a bug that your test suite can't see.
+
+![Diagram of a mutant's life: your code gets one small change (>= becomes >) and turns into a mutant, which runs against your tests. If a test failed, the mutant is killed. If nobody noticed, it survived. Caption: break the code on purpose, see who notices](/lab/mutation-testing-ai-generated-tests/mutant-lifecycle.webp)
+
+The mutation score is the percentage of mutants your tests caught.
+
+## Setting up Stryker
+
+`npm init stryker@latest` walks you through the setup. For a Vitest project you can also install two packages yourself:
+
+```bash
+npm install -D @stryker-mutator/core @stryker-mutator/vitest-runner
+```
+
+Then add a config file:
+
+```json title="stryker.config.json"
+{
+  "testRunner": "vitest",
+  "mutate": ["src/**/*.ts", "!src/**/*.test.ts"],
+  "reporters": ["clear-text", "html"]
+}
+```
+
+`mutate` picks the files to break. Leave the test files out. Start it with `npx stryker run`.
+
+The output below comes from StrykerJS 10.3 and Vitest 5.1.
+
+## Reading the survivors
+
+Same function, same six tests, same 100% coverage:
+
+```text
+File         | % score | # killed | # survived |
+-------------|---------|----------|------------|
+shipping.ts  |   55.56 |       10 |          8 |
+```
+
+Stryker made 18 mutants and 8 of them survived. I trimmed the table to fit, but the numbers are as reported.
+
+The list of survivors is more useful than the score. This is one of them:
+
+```diff
+-     return total >= 25 ? 3 : 6;
++     return total < 25 ? 3 : 6;
+```
+
+The prices are swapped. Small orders now pay less than medium ones. All six tests pass, because they only check that a fee exists and that it's a number.
+
+This one makes shipping free for everybody:
+
+```diff
+-     if (isMember || total >= 50) {
++     if (true) {
+```
+
+Still green. And here is the missing edge:
+
+```diff
+-     if (isMember || total >= 50) {
++     if (isMember || total > 50) {
+```
+
+An order of exactly 50 should ship for free. In this version it doesn't, and no test asks.
+
+You can read a survivor as a review comment. It names the line, shows the bug and tells you that nobody is watching.
+
+## The test for nothing
+
+Stryker also lists every test with what it did. This is where our deleted class shows up:
+
+```text
+✓ returns a fee for a small order (killed 3)
+~ returns a number for a medium order (covered 15)
+✓ is free for a large order (killed 5)
+~ does not charge members a negative fee (covered 9)
+✓ throws for a negative total (killed 2)
+✘ no longer exports LegacyShippingError (covered 0)
+```
+
+`covered 0` means the test never reached any code that Stryker had changed. You can break `shippingFee` in 18 different ways and this test won't notice any of them. That doesn't always make a test useless, but it's a good reason to open it and ask what it's for. Here the answer is nothing, so delete it.
+
+Be careful with the `~` lines. They look like useless tests, but they may not be. By default Stryker stops at the first failing test, and only that test gets the kill. A `~` test ran against mutants and was never the first to fail.
+
+If you want the full picture, set `"disableBail": true` in the config. It's slower, because every test runs to the end. When I did that here, the other five tests all had kills. The absence test was still at zero.
+
+## Giving it back to the agent
+
+"Improve the tests" gets you more tests of the same kind. A survivor gives the agent something exact to work on:
+
+```text
+Stryker reports these surviving mutants in src/shipping.ts:
+
+  line 7:  total >= 50  ->  total > 50
+  line 10: total >= 25  ->  total < 25
+
+For each one, write a test that passes on the current code
+and fails on the mutant. Assert exact values.
+
+Take the expected values from the pricing rules below, not from
+the code. If the code and the rules disagree, stop and tell me.
+
+Rules: members ship free. Orders of 50 and over ship free.
+Orders from 25 pay 3. Orders below 25 pay 6.
+```
+
+The part about the rules matters most. I'll come back to it.
+
+This is the kind of test file you want at the end:
+
+```ts title="src/shipping.test.ts" expandable={false}
+import { describe, expect, it } from "vitest";
+import { InvalidOrderError } from "./errors";
+import { shippingFee } from "./shipping";
+
+describe("shippingFee", () => {
+  it.each([
+    [0, 6],
+    [24.99, 6],
+    [25, 3],
+    [49.99, 3],
+    [50, 0],
+  ])("charges a non-member with a total of %d a fee of %d", (total, fee) => {
+    expect(shippingFee(total, false)).toBe(fee);
+  });
+
+  it("is free for members, even on a small order", () => {
+    expect(shippingFee(10, true)).toBe(0);
+  });
+
+  it("rejects a negative total", () => {
+    expect(() => shippingFee(-1, false)).toThrow(InvalidOrderError);
+  });
+});
+```
+
+| | Before | After |
+|---|---|---|
+| **Coverage** | 100% | 100% |
+| **Mutants killed** | 10 of 18 | 17 of 18 |
+| **Mutation score** | 55.56% | 94.44% |
+
+Coverage didn't move. By that number, the two files are equally good.
+
+One mutant is still alive. It replaces the error message with an empty string. I left it there. A test that repeats the message word for word breaks every time someone fixes a typo. If the message is part of your API, test it. If not, let it live.
+
+So don't make 100% the target. If you tell an agent to reach a mutation score of 100%, you'll get the coverage problem again under a new name.
+
+## When to run it
+
+Mutation testing is slow. Every mutant needs its own test run. This tiny example takes a few seconds. A real codebase takes much longer.
+
+I wouldn't start with the whole repo. Start with the file the agent just wrote tests for:
+
+```bash
+npx stryker run --mutate src/shipping.ts
+```
+
+For repeated runs there is [incremental mode](https://stryker-mutator.io/docs/stryker-js/incremental/). `npx stryker run --incremental` keeps the previous results and only tests what changed. It watches the mutated files and the test files. It won't notice an updated dependency or a changed environment variable, so do a full run now and then.
+
+There is also a [`thresholds.break`](https://stryker-mutator.io/docs/stryker-js/configuration/) setting that fails the build below a given score. Read some survivors before you turn it on. You need to know what a reasonable score looks like in your code first.
+
+Stryker also has versions for C# and Scala. On the JVM there is [PIT](https://pitest.org/), and Python has [mutmut](https://mutmut.readthedocs.io/en/latest/). The idea is the same in all of them.
+
+## What it won't catch
+
+Mutation testing has two big blind spots, and AI-written tests fall into both.
+
+**It doesn't know what the code should do.** Say the function has a bug: `total > 50` where the rule says 50 and over. The agent reads the code, sees that an order of 50 pays 3, and writes a test for that:
+
+```ts
+it("charges 3 for a total of 50", () => {
+  expect(shippingFee(50, false)).toBe(3);
+});
+```
+
+I ran this version too, with the bug in the code and the wrong value in the tests. The mutation score was 94.44%, exactly the same as the good version. The tests hold the code firmly in place. It's just the wrong place.
+
+This is why the prompt above gives the agent the rules. If the expected values come from the code, the tests can only say that the code does what it does.
+
+**It can't break code that isn't there.** Mutants are made from lines you have. If you forgot a check, there is nothing to change. `shippingFee(NaN, false)` returns 6, because every comparison with `NaN` is false. Nobody thought about it, and no mutant will bring it up.
+
+Both of these still need a person who knows the rules. [Agents won't tell you you're wrong](/writing/accidental-engineering-manager), and Stryker won't either.
+
+## Try it on one file
+
+Pick a file where an agent wrote the tests and the coverage looks great. Run Stryker on that file only.
+
+1. Read the survivors. Each one is a missing assertion, a missing edge or something you can live with.
+2. Look for tests with `covered 0` and ask what they protect.
+3. Compare the expected values with the requirements, not with the code.
+
+The first two are work you no longer have to do by eye. The third one is still yours.
