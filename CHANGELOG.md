@@ -1,5 +1,15 @@
 # Changelog
 
+## [1.30.0](https://github.com/mfozmen/mehmetfahriozmen.dev/compare/v1.29.0...v1.30.0) (2026-12-28)
+
+### Features
+
+* **lab:** add mutation testing post for AI-written tests ([#77](https://github.com/mfozmen/mehmetfahriozmen.dev/issues/77)) ([d1f857c](https://github.com/mfozmen/mehmetfahriozmen.dev/commit/d1f857c981d3e8d4c9edce584d5aa1822a62015b))
+
+### Bug Fixes
+
+* **lab:** render text fences as blocks and honor collapse options ([#75](https://github.com/mfozmen/mehmetfahriozmen.dev/issues/75)) ([19120f9](https://github.com/mfozmen/mehmetfahriozmen.dev/commit/19120f96eb4b5f14978e5017e5259c6de69c8b2f))
+
 ## [1.29.0](https://github.com/mfozmen/mehmetfahriozmen.dev/compare/v1.28.0...v1.29.0) (2026-11-05)
 
 ### Features
