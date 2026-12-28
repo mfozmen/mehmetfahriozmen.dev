@@ -2,7 +2,7 @@
 title: "Lab Day: Who Tests Your AI's Tests?"
 description: "AI-written tests can reach 100% coverage and still prove very little. How to review them with mutation testing, using StrykerJS and Vitest."
 date: "2026-12-28"
-slug: "mutation-testing-ai-generated-tests"
+slug: "who-tests-your-ai-tests"
 coverImage: "/lab/lab-day-cover.webp"
 tags: ["testing", "mutation-testing", "stryker", "vitest", "ai"]
 ---
@@ -100,7 +100,7 @@ The tool makes a small change in your code. It turns `>=` into `>`, or replaces 
 
 If a test fails, the mutant is **killed**. If every test still passes, the mutant **survived**. You now have a bug that your test suite can't see.
 
-![Diagram of a mutant's life: your code gets one small change (>= becomes >) and turns into a mutant, which runs against your tests. If a test failed, the mutant is killed. If nobody noticed, it survived. Caption: break the code on purpose, see who notices](/lab/mutation-testing-ai-generated-tests/mutant-lifecycle.webp)
+![Diagram of a mutant's life: your code gets one small change (>= becomes >) and turns into a mutant, which runs against your tests. If a test failed, the mutant is killed. If nobody noticed, it survived. Caption: break the code on purpose, see who notices](/lab/who-tests-your-ai-tests/mutant-lifecycle.webp)
 
 The mutation score is the percentage of mutants your tests caught.
 
