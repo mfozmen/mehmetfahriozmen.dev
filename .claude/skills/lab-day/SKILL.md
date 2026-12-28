@@ -34,8 +34,9 @@ tags: ["tag1", "tag2"]
 Rules:
 - Title MUST start with "Lab Day: " prefix
 - Title (after prefix) under 60 characters
-- **Title must pull the reader in: short, simple, and about what the post answers.** A plain question or claim beats a list of keywords. Put the search terms the title leaves out (tool names, the technique) in the description, slug and tags. Good: "Who Tests Your AI's Tests?", "Building Skills for AI Coding Agents". Bad: "Mutation Testing AI-Written Tests with Stryker" (keyword list), "Teach Your AI How You Work" (says nothing about the topic).
+- **Title must pull the reader in: short, simple, and about what the post answers.** A plain question or claim beats a list of keywords. Put the search terms the title leaves out (tool names, the technique) in the description and tags. Good: "Who Tests Your AI's Tests?", "Building Skills for AI Coding Agents". Bad: "Mutation Testing AI-Written Tests with Stryker" (keyword list), "Teach Your AI How You Work" (says nothing about the topic).
 - description 100–160 characters (hard gate, `__tests__/lab.test.ts`)
+- **slug follows the title**, minus the prefix and filler words. When the title changes before publishing, rename the slug, the MDX file and `public/lab/[slug]/` with it ("Who Tests Your AI's Tests?" → `who-tests-your-ai-tests`). Never change a published slug
 - date in YYYY-MM-DD format
 - coverImage is always exactly `"/lab/lab-day-cover.webp"` — this is a fixed value, never changes between posts
 - tags: relevant technical keywords, lowercase
