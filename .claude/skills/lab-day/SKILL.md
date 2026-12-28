@@ -44,7 +44,7 @@ Rules:
 
 ### Post Structure
 1. **Say what the post is about in the first sentence or two, and why you're writing it.** Never open with a staged moment: three clipped sentences that set a scene, a one-line twist, then a rhetorical question ("We removed an error class. Nothing used it, so it went. The tests were green."). It is the most recognizable AI opening there is. A real anecdote goes inside a paragraph, told in normal connected sentences. None of the nine pre-2022 engineering posts we compared (Fowler, Dan Luu, Julia Evans, Joel Spolsky, Uncle Bob, antirez…) opened with a scene. Before drafting, follow "The First Paragraph" in the blog-writer skill, including reading a few human-written posts on the subject
-2. **Open with the problem.** Why does this matter? What's broken or missing? The reader should recognize their own pain in the first few paragraphs.
+2. **Then lay out the problem.** Why does this matter? What's broken or missing? The reader should recognize their own pain in the first few paragraphs.
 3. **Explain the context.** What does the reader need to understand before the solution makes sense? Keep this tight — only what's necessary.
 4. **Build the solution step by step.** Walk through it. Show code. Explain decisions. Don't skip steps — if you thought about it, the reader needs to think about it too.
 5. **Show before/after or input/output.** Make the impact concrete. What did it look like without this? What does it look like now?

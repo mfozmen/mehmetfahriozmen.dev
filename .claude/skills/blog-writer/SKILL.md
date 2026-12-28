@@ -97,7 +97,7 @@ The opening blockquote keeps its own rules above. Its setup-and-punchline shape 
 
   > ❌ "Developers aren't storage. They're people who were mid-thought when the calendar interrupted them."
   >
-  > ✅ "People have lives. Somebody's kid gets sick. Somebody takes two weeks off and comes back to four hundred emails. Somebody spends Tuesday on a production incident and never gets back to the feature."
+  > ✅ "People have lives, so somebody's kid gets sick, or somebody takes two weeks off and comes back to four hundred emails. Somebody else spends Tuesday on a production incident and never gets back to the feature."
 
 - **Connect the sentences.** A run of short, separate sentences is as much of a tell as an ornate one. When two facts belong together, join them with because, but, so, which or and. Don't close paragraphs on a punchline, and don't stack bold-led fragments where a normal paragraph would do.
 
