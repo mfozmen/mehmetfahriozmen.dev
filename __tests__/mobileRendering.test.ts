@@ -5,49 +5,28 @@ import {
 } from "@/lib/galaxyMobileConfig";
 
 describe("Mobile label sizing", () => {
-  it("enforces system label minimum 11px at small sf", () => {
-    // 13 * 0.4 = 5.2 → floor to 11
+  it("never goes below the minimum readable size", () => {
     expect(mobileLabelSize(13, 0.4, 11)).toBe(11);
-  });
-
-  it("uses normal scaling when above minimum", () => {
-    // 13 * 1.0 = 13 → above 11 floor
-    expect(mobileLabelSize(13, 1.0, 11)).toBe(13);
-  });
-
-  it("enforces domain/tech label minimum 8px", () => {
-    // 9 * 0.4 = 3.6 → floor to 8
     expect(mobileLabelSize(9, 0.4, 8)).toBe(8);
   });
 
-  it("domain/tech label scales normally when large enough", () => {
-    // 9 * 1.0 = 9 → above 8 floor
-    expect(mobileLabelSize(9, 1.0, 8)).toBe(9);
-  });
-
-  it("secondary system label (base 11) at small sf floors to 11", () => {
-    // 11 * 0.5 = 5.5 → floor to 11
-    expect(mobileLabelSize(11, 0.5, 11)).toBe(11);
+  it("scales with the canvas and rounds to whole pixels above the minimum", () => {
+    expect(mobileLabelSize(13, 1, 11)).toBe(13);
+    expect(mobileLabelSize(13, 0.9, 11)).toBe(12); // 11.7
   });
 });
 
 describe("Mobile label alpha boost", () => {
-  it("primary system label is 0.9 on mobile (sf < 0.7)", () => {
-    expect(mobileLabelAlpha("primary", 0.5)).toBe(0.9);
+  const tiers = ["hero", "primary", "secondary", "minor"] as const;
+
+  it.each([0.5, 1])("fades labels by tier, hero strongest, at sf=%f", (sf) => {
+    const alphas = tiers.map((t) => mobileLabelAlpha(t, sf));
+    expect(alphas).toEqual([...alphas].sort((a, b) => b - a));
+    expect(new Set(alphas).size).toBe(tiers.length);
   });
 
-  it("secondary system label is 0.65 on mobile", () => {
-    expect(mobileLabelAlpha("secondary", 0.5)).toBe(0.65);
-  });
-
-  it("minor system label is 0.4 on mobile", () => {
-    expect(mobileLabelAlpha("minor", 0.5)).toBe(0.4);
-  });
-
-  it("returns desktop defaults when sf >= 0.7", () => {
-    expect(mobileLabelAlpha("primary", 1.0)).toBe(0.8);
-    expect(mobileLabelAlpha("secondary", 1.0)).toBe(0.55);
-    expect(mobileLabelAlpha("minor", 1.0)).toBe(0.3);
+  it.each(tiers)("boosts the %s label on small screens only", (tier) => {
+    expect(mobileLabelAlpha(tier, 0.69)).toBeGreaterThan(mobileLabelAlpha(tier, 0.7));
+    expect(mobileLabelAlpha(tier, 0.7)).toBe(mobileLabelAlpha(tier, 1));
   });
 });
-

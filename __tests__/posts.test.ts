@@ -4,12 +4,6 @@ import { describe, it, expect, vi } from "vitest";
 import { getAllPosts, getPostBySlug, getReadingTime, formatDate, sortByDateDesc } from "@/lib/posts";
 
 describe("getAllPosts", () => {
-  it("returns an array of posts", () => {
-    const posts = getAllPosts();
-    expect(Array.isArray(posts)).toBe(true);
-    expect(posts.length).toBeGreaterThan(0);
-  });
-
   it("returns posts sorted by date descending", () => {
     const posts = getAllPosts();
     for (let i = 1; i < posts.length; i++) {
@@ -17,16 +11,15 @@ describe("getAllPosts", () => {
     }
   });
 
-  it("each post has required metadata fields", () => {
+  it("each post has real metadata, a cover file on disk, and a reading time", () => {
     const posts = getAllPosts();
+    expect(posts.length).toBeGreaterThan(0);
     for (const post of posts) {
-      expect(post.title).toBeDefined();
-      expect(post.date).toBeDefined();
-      expect(post.slug).toBeDefined();
-      expect(post.coverImage).toBeDefined();
-      expect(post.description).toBeDefined();
-      expect(post.readingTime).toBeDefined();
-      expect(post.readingTime).toBeGreaterThan(0);
+      expect(post.title, post.slug).toBeTruthy();
+      expect(post.slug).toMatch(/^[a-z0-9-]+$/);
+      expect(post.date, post.slug).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+      expect(fs.existsSync(path.join("public", post.coverImage)), `${post.slug}: ${post.coverImage}`).toBe(true);
+      expect(post.readingTime, post.slug).toBeGreaterThan(0);
     }
   });
 
@@ -50,15 +43,9 @@ describe("getPostBySlug", () => {
     const post = getPostBySlug("hardest-refactor");
     expect(post).toBeDefined();
     expect(post!.title).toBe("The Hardest Refactor: From Engineer to Manager");
-    expect(post!.content).toBeDefined();
-    expect(post!.content.length).toBeGreaterThan(0);
-  });
-
-  it("returns a numeric readingTime", () => {
-    const post = getPostBySlug("hardest-refactor");
-    expect(post).toBeDefined();
-    expect(typeof post!.readingTime).toBe("number");
-    expect(post!.readingTime).toBeGreaterThan(0);
+    expect(post!.content.trim().length).toBeGreaterThan(0);
+    expect(post!.content).not.toContain("coverImage:"); // frontmatter is stripped
+    expect(post!.readingTime).toBe(getReadingTime(post!.content));
   });
 
   it("returns undefined for an invalid slug", () => {
@@ -78,16 +65,12 @@ describe("getReadingTime", () => {
     expect(getReadingTime(words201)).toBe(2);
   });
 
-  it("handles short content", () => {
-    expect(getReadingTime("hello world")).toBe(1);
+  it("counts words, not the blank lines and indentation around them", () => {
+    expect(getReadingTime(`\n\n${Array(200).fill("word").join("\n\n  ")}\n`)).toBe(1);
   });
 
-  it("returns correct time for the actual blog post", () => {
-    const post = getPostBySlug("hardest-refactor");
-    expect(post).toBeDefined();
-    const time = getReadingTime(post!.content);
-    expect(time).toBeGreaterThanOrEqual(3);
-    expect(time).toBeLessThanOrEqual(10);
+  it("handles short content", () => {
+    expect(getReadingTime("hello world")).toBe(1);
   });
 });
 

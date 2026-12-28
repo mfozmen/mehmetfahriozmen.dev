@@ -12,7 +12,6 @@ import {
   getTechClusterPosition,
   getSatellitePosition,
 } from "@/lib/galaxyLayout";
-// orbits imported via getOrbitPosition in galaxyLayout
 
 // Canvas dimensions — match the component's default
 const W = 948;
@@ -23,22 +22,11 @@ const CY = H / 2;
 // Minimum distances (px)
 const STATIC_MIN_DIST = 60;
 const SATELLITE_MIN_DIST = 30;
+const SYSTEM_MIN_DIST = 25;
 
 // Dense time sampling — check every 2000ms from 0 to 200,000
-// to catch orbital overlaps across the full minor system period
+// because each tier orbits at its own speed, so systems drift towards each other
 const TIME_SAMPLES = Array.from({ length: 101 }, (_, i) => i * 2_000);
-
-// Domains are intentionally placed near their parent systems
-const EXPECTED_PAIRS = new Set<string>();
-for (const sys of systems) {
-  for (const domId of sys.domains) {
-    const dom = domains.find((d) => d.id === domId);
-    if (dom) {
-      EXPECTED_PAIRS.add(`${sys.name}|${dom.name}`);
-      EXPECTED_PAIRS.add(`${dom.name}|${sys.name}`);
-    }
-  }
-}
 
 interface Point {
   name: string;
@@ -97,10 +85,10 @@ function findViolations(
     for (let j = i + 1; j < points.length; j++) {
       const a = points[i], b = points[j];
       // Systems orbit and inevitably pass near other elements.
-      // System pairs are checked separately via orbit-path clearance test.
+      // System pairs are checked separately with findSystemViolations.
       if (a.category === "system" || b.category === "system") continue;
       const d = dist(a, b);
-      if (d < minDist) {
+      if (!(d >= minDist)) { // NaN (broken layout math) must count as a violation
         violations.push(
           `${a.category}:"${a.name}" ↔ ${b.category}:"${b.name}" = ${d.toFixed(0)}px`,
         );
@@ -108,6 +96,16 @@ function findViolations(
     }
   }
   return violations;
+}
+
+function findSystemViolations(points: Point[], minDist: number, time: number): string[] {
+  const moving = points.filter((p) => p.category === "system");
+  return moving.flatMap((a, i) =>
+    moving
+      .slice(i + 1)
+      .filter((b) => !(dist(a, b) >= minDist))
+      .map((b) => `t=${time}: ${a.name} ↔ ${b.name} = ${dist(a, b).toFixed(0)}px`),
+  );
 }
 
 const CENTER_MIN_DIST = 80;
@@ -119,7 +117,7 @@ describe("Galaxy label overlap detection", () => {
     for (const tc of techClusters) {
       const pos = getTechClusterPosition(tc, W, H, CX, CY);
       const d = Math.sqrt((pos.x - center.x) ** 2 + (pos.y - center.y) ** 2);
-      if (d < CENTER_MIN_DIST) {
+      if (!(d >= CENTER_MIN_DIST)) {
         tooClose.push(`${tc.name} is ${d.toFixed(0)}px from center (min ${CENTER_MIN_DIST}px)`);
       }
     }
@@ -158,13 +156,10 @@ describe("Galaxy label overlap detection", () => {
     expect(violations, `Overlapping static elements:\n${violations.join("\n")}`).toHaveLength(0);
   });
 
-  it.each(TIME_SAMPLES)(
-    "all elements maintain minimum distance at t=%i",
-    (t) => {
-      const violations = findViolations(getAllPositions(t), STATIC_MIN_DIST);
-      expect(violations, `Overlaps at t=${t}:\n${violations.join("\n")}`).toHaveLength(0);
-    },
-  );
+  it("systems never sit on top of each other while they orbit", () => {
+    const violations = TIME_SAMPLES.flatMap((t) => findSystemViolations(getAllPositions(t), SYSTEM_MIN_DIST, t));
+    expect(violations, `System overlaps:\n${violations.join("\n")}`).toHaveLength(0);
+  });
 
   describe("satellite overlaps", () => {
     for (const tc of techClusters) {
@@ -205,13 +200,7 @@ function getAllMobilePositions(time: number): Point[] {
 }
 
 describe("Mobile galaxy label overlap detection (390px)", () => {
-  it("tech clusters maintain minimum distance at mobile size", () => {
-    const statics = getAllMobilePositions(0).filter((p) => p.category === "tech");
-    const violations = findViolations(statics, MOBILE_STATIC_MIN_DIST);
-    expect(violations, `Mobile tech cluster overlaps:\n${violations.join("\n")}`).toHaveLength(0);
-  });
-
-  it("tech clusters don't overlap domains at mobile size", () => {
+  it("tech clusters and domains maintain minimum distance at mobile size", () => {
     const nonSystems = getAllMobilePositions(0).filter((p) => p.category !== "system");
     const violations = findViolations(nonSystems, MOBILE_STATIC_MIN_DIST);
     expect(violations, `Mobile static overlaps:\n${violations.join("\n")}`).toHaveLength(0);
@@ -229,19 +218,8 @@ describe("Mobile galaxy label overlap detection (390px)", () => {
   it.each(MOBILE_TIME_SAMPLES)(
     "no system-system label collision at mobile t=%i",
     (t) => {
-      const sysSystems = getAllMobilePositions(t).filter((p) => p.category === "system");
-      const violations: string[] = [];
-      for (let i = 0; i < sysSystems.length; i++) {
-        for (let j = i + 1; j < sysSystems.length; j++) {
-          const d = dist(sysSystems[i], sysSystems[j]);
-          if (d < 10) {
-            violations.push(
-              `${sysSystems[i].name} ↔ ${sysSystems[j].name} = ${d.toFixed(0)}px`,
-            );
-          }
-        }
-      }
-      expect(violations, `Mobile system overlaps at t=${t}:\n${violations.join("\n")}`).toHaveLength(0);
+      const violations = findSystemViolations(getAllMobilePositions(t), 10, t);
+      expect(violations, `Mobile system overlaps:\n${violations.join("\n")}`).toHaveLength(0);
     },
   );
 });

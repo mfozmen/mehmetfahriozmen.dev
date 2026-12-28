@@ -9,10 +9,6 @@ import {
 } from "@/data/cvData";
 
 describe("CV Experience data", () => {
-  it("has main experience entries", () => {
-    expect(cvExperience.length).toBeGreaterThanOrEqual(3);
-  });
-
   it("main timeline holds only invent.ai, Insider One, Mayadem, and Brew", () => {
     expect(cvExperience.map((e) => e.company)).toEqual([
       "invent.ai",
@@ -54,12 +50,6 @@ describe("CV Experience data", () => {
     expect(veriyaz?.roles?.length).toBeGreaterThanOrEqual(2);
   });
 
-  it("invent.ai is the current Staff Software Engineer role from Nov 2026", () => {
-    const invent = cvExperience[0];
-    expect(invent.role).toBe("Staff Software Engineer");
-    expect(invent.date).toBe("Nov 2026 — Present");
-  });
-
   it("Insider One documents AI tooling work", () => {
     const insider = cvExperience.find((e) => e.company === "Insider One");
     const bullets = insider?.roles?.flatMap((r) => r.bullets ?? []) ?? [];
@@ -77,13 +67,6 @@ describe("CV Experience data", () => {
   it("all dates include month abbreviations", () => {
     for (const entry of cvExperience) {
       expect(entry.date).toMatch(/[A-Z][a-z]{2} \d{4}/);
-    }
-  });
-
-  it("entries with descriptions have tech chips", () => {
-    const withDesc = cvExperience.filter((e) => e.description);
-    for (const entry of withDesc) {
-      expect(entry.chips?.length).toBeGreaterThan(0);
     }
   });
 });

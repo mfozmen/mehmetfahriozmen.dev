@@ -91,9 +91,13 @@ describe("Nebula texture generation", () => {
 
   it("is deterministic (same dimensions produce same output)", () => {
     const texture2 = generateNebulaTexture(W, H);
-    // Compare first 100 pixels
-    for (let i = 0; i < 400; i++) {
-      expect(texture.data[i]).toBe(texture2.data[i]);
-    }
+    expect(texture2.data).toEqual(texture.data);
+  });
+
+  it("fades to transparent on all four edges, so the texture has no visible border", () => {
+    const alpha = (x: number, y: number) => texture.data[(y * W + x) * 4 + 3];
+    for (let x = 0; x < W; x++) expect([alpha(x, 0), alpha(x, H - 1)]).toEqual([0, 0]);
+    for (let y = 0; y < H; y++) expect([alpha(0, y), alpha(W - 1, y)]).toEqual([0, 0]);
+    expect(alpha(W / 2, H / 2)).toBeGreaterThan(0);
   });
 });
