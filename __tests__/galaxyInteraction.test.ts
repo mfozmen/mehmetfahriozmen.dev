@@ -20,7 +20,7 @@ const SF = 1;
 
 // --- hitTest ---
 
-describe("hitTest — desktop (no overrides)", () => {
+describe("hitTest desktop (no overrides)", () => {
   it("hits a primary system at its position", () => {
     const sys = systems.find((s) => s.importance === "primary")!;
     const pos = getSystemPosition(sys, 0, W, H, CX, CY);
@@ -63,25 +63,22 @@ describe("hitTest — desktop (no overrides)", () => {
   });
 });
 
-describe("hitTest — mobile (with position overrides)", () => {
+describe("hitTest mobile (with position overrides)", () => {
   const MW = 390;
   const MH = 244;
   const MCX = MW / 2;
   const MCY = MH / 2;
   const MSF = MW / 900; // ~0.43
 
-  it("hits a tech cluster at mobile radial position", () => {
-    const tc = techClusters[0];
-    const override = techClusterMobilePositions[tc.id];
-    const mobilePos = { x: MCX + override.x * MW, y: MCY + override.y * MH };
+  // "databases" sits straight above the center (x = 0), so an off-axis cluster is needed too.
+  it.each(["databases", "search"])("hits the %s cluster at its mobile radial position", (id) => {
+    const override = techClusterMobilePositions[id];
     const result = hitTest({
-      mx: mobilePos.x, my: mobilePos.y, time: 0,
+      mx: MCX + override.x * MW, my: MCY + override.y * MH, time: 0,
       w: MW, h: MH, cx: MCX, cy: MCY, sf: MSF,
       techClusterPositionOverrides: techClusterMobilePositions,
     });
-    expect(result).not.toBeNull();
-    expect(result!.type).toBe("tech");
-    expect(result!.id).toBe(tc.id);
+    expect(result).toMatchObject({ type: "tech", id });
   });
 
   it("does NOT hit tech cluster at desktop position when overrides are active", () => {
@@ -104,83 +101,55 @@ describe("hitTest — mobile (with position overrides)", () => {
     expect(result?.id).not.toBe(tc!.id);
   });
 
-  it("mobile touch boost increases hit radius", () => {
-    // sf < 0.7 triggers 1.5x touchBoost
+  it("small screens get a larger hit area than their scaled star", () => {
     const sys = systems.find((s) => s.importance === "primary")!;
     const pos = getSystemPosition(sys, 0, MW, MH, MCX, MCY);
-    // Hit slightly off-center — should still register with touch boost
-    const result = hitTest({
-      mx: pos.x + 12, my: pos.y + 12, time: 0,
-      w: MW, h: MH, cx: MCX, cy: MCY, sf: MSF,
-    });
-    expect(result).not.toBeNull();
-    expect(result!.type).toBe("system");
+    // 24px off: outside the plain radius (~19px at this scale), inside the boosted one (~29px)
+    const probe = { mx: pos.x, my: pos.y - 24, time: 0, w: MW, h: MH, cx: MCX, cy: MCY };
+    expect(hitTest({ ...probe, sf: MSF })?.id).toBe(sys.id);
+    expect(hitTest({ ...probe, my: pos.y - 40, sf: MSF })?.id).not.toBe(sys.id);
+  });
+});
+
+describe("hitTest distance from the node", () => {
+  const dom = domains[0];
+  const tc = techClusters[0];
+  const nodes = [
+    { id: dom.id, pos: getDomainPosition(dom, W, H, CX, CY) },
+    { id: tc.id, pos: getTechClusterPosition(tc, W, H, CX, CY) },
+  ];
+
+  it.each(nodes)("$id is hit slightly off-center in every direction, not from far away", ({ id, pos }) => {
+    const hitAt = (dx: number, dy: number) =>
+      hitTest({ mx: pos.x + dx, my: pos.y + dy, time: 0, w: W, h: H, cx: CX, cy: CY, sf: SF })?.id;
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      expect(hitAt(dx * 10, dy * 10)).toBe(id);
+      expect(hitAt(dx * 40, dy * 40)).not.toBe(id);
+    }
   });
 });
 
 // --- getHighlightedIds ---
 
 describe("getHighlightedIds", () => {
-  const domainToSystems = new Map<string, string[]>();
-  const techToSystems = new Map<string, string[]>();
+  const sys = systems[0];
+  // Decoy entries prove that only the hovered node's own connections light up.
+  const domainToSystems = new Map([["dom-a", ["sys-1", "sys-2"]], ["dom-b", ["sys-3"]]]);
+  const techToSystems = new Map([["tech-a", ["sys-1"]], ["tech-b", ["sys-3"]]]);
 
-  // Build lookup maps (same logic as useGalaxySetup)
-  for (const sys of systems) {
-    for (const domId of sys.domains) {
-      if (!domainToSystems.has(domId)) domainToSystems.set(domId, []);
-      domainToSystems.get(domId)!.push(sys.id);
-    }
-    for (const tcId of sys.techClusters) {
-      if (!techToSystems.has(tcId)) techToSystems.set(tcId, []);
-      techToSystems.get(tcId)!.push(sys.id);
-    }
-  }
-
-  it("system highlight includes itself, its domains, and its tech clusters", () => {
-    const sys = systems[0];
+  it("system highlight is exactly itself, its domains, and its tech clusters", () => {
     const highlighted = getHighlightedIds(sys.id, "system", domainToSystems, techToSystems);
-    expect(highlighted.has(sys.id)).toBe(true);
-    for (const domId of sys.domains) {
-      expect(highlighted.has(domId)).toBe(true);
-    }
-    for (const tcId of sys.techClusters) {
-      expect(highlighted.has(tcId)).toBe(true);
-    }
+    expect(highlighted).toEqual(new Set([sys.id, ...sys.domains, ...sys.techClusters]));
   });
 
-  it("domain highlight includes itself and all connected systems", () => {
-    const dom = domains[0];
-    const connected = domainToSystems.get(dom.id) || [];
-    const highlighted = getHighlightedIds(dom.id, "domain", domainToSystems, techToSystems);
-    expect(highlighted.has(dom.id)).toBe(true);
-    for (const sysId of connected) {
-      expect(highlighted.has(sysId)).toBe(true);
-    }
+  it("domain highlight is exactly itself and its connected systems", () => {
+    const highlighted = getHighlightedIds("dom-a", "domain", domainToSystems, techToSystems);
+    expect(highlighted).toEqual(new Set(["dom-a", "sys-1", "sys-2"]));
   });
 
-  it("tech cluster highlight includes itself and all connected systems", () => {
-    const tc = techClusters[0];
-    const connected = techToSystems.get(tc.id) || [];
-    const highlighted = getHighlightedIds(tc.id, "tech", domainToSystems, techToSystems);
-    expect(highlighted.has(tc.id)).toBe(true);
-    for (const sysId of connected) {
-      expect(highlighted.has(sysId)).toBe(true);
-    }
-  });
-
-  it("does not include unrelated nodes", () => {
-    const sys = systems[0];
-    const highlighted = getHighlightedIds(sys.id, "system", domainToSystems, techToSystems);
-    // Find a system not connected to any of sys's domains or tech clusters
-    const unrelated = systems.find(
-      (s) =>
-        s.id !== sys.id &&
-        !s.domains.some((d) => sys.domains.includes(d)) &&
-        !s.techClusters.some((t) => sys.techClusters.includes(t)),
-    );
-    if (unrelated) {
-      expect(highlighted.has(unrelated.id)).toBe(false);
-    }
+  it("tech cluster highlight is exactly itself and its connected systems", () => {
+    const highlighted = getHighlightedIds("tech-a", "tech", domainToSystems, techToSystems);
+    expect(highlighted).toEqual(new Set(["tech-a", "sys-1"]));
   });
 });
 

@@ -1,68 +1,38 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi, beforeEach } from "vitest";
+import { getAllPosts } from "@/lib/posts";
+import { getAllLabPosts } from "@/lib/lab";
 import { getLatestSignals } from "@/components/LatestSignals";
 
+vi.mock("@/lib/posts", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/posts")>()),
+  getAllPosts: vi.fn(),
+}));
+vi.mock("@/lib/lab", () => ({ getAllLabPosts: vi.fn() }));
+
+const post = (slug: string, date: string, title = slug) => ({
+  title, date, slug, description: `about ${slug}`, readingTime: 4, coverImage: `/covers/${slug}.webp`,
+});
+
 describe("getLatestSignals", () => {
-  it("returns at most 3 items", () => {
-    const items = getLatestSignals();
-    expect(items.length).toBeLessThanOrEqual(3);
-    expect(items.length).toBeGreaterThan(0);
+  beforeEach(() => {
+    vi.mocked(getAllPosts).mockReturnValue([post("essay-new", "2026-05-03"), post("essay-old", "2026-01-01")]);
+    vi.mocked(getAllLabPosts).mockReturnValue([
+      { ...post("guide-new", "2026-05-02", "Lab Day: Guide"), tags: [] },
+      { ...post("guide-old", "2026-05-01", "Lab Day: Older Guide"), tags: [] },
+    ]);
   });
 
-  it("returns items sorted by date descending", () => {
-    const items = getLatestSignals();
-    for (let i = 1; i < items.length; i++) {
-      expect(items[i - 1].date >= items[i].date).toBe(true);
-    }
+  it("mixes both sections and keeps the 3 newest, newest first", () => {
+    expect(getLatestSignals().map((i) => i.slug)).toEqual(["essay-new", "guide-new", "guide-old"]);
   });
 
-  it("each item has required fields", () => {
-    const items = getLatestSignals();
-    for (const item of items) {
-      expect(item.title).toBeDefined();
-      expect(item.date).toBeDefined();
-      expect(item.slug).toBeDefined();
-      expect(item.description).toBeDefined();
-      expect(item.readingTime).toBeGreaterThan(0);
-      expect(item.href).toMatch(/^\/(writing|lab)\//);
-      expect(["field-notes", "lab-day"]).toContain(item.kind);
-    }
+  it("marks each item with its kind and links to its own section", () => {
+    const [essay, guide] = getLatestSignals();
+    expect(essay).toEqual({ ...post("essay-new", "2026-05-03"), kind: "field-notes", href: "/writing/essay-new" });
+    expect(guide).toMatchObject({ kind: "lab-day", href: "/lab/guide-new", coverImage: "/covers/guide-new.webp" });
   });
 
-  it("includes both writing and lab posts when available", () => {
-    const items = getLatestSignals();
-    const kinds = new Set(items.map((i) => i.kind));
-    expect(kinds.size).toBeGreaterThanOrEqual(1);
-  });
-
-  it("strips Lab Day prefix from lab post titles", () => {
-    const items = getLatestSignals();
-    const labItems = items.filter((i) => i.kind === "lab-day");
-    for (const item of labItems) {
-      expect(item.title).not.toMatch(/^Lab Day:\s*/i);
-    }
-  });
-
-  it("uses correct href prefix for each kind", () => {
-    const items = getLatestSignals();
-    for (const item of items) {
-      if (item.kind === "field-notes") {
-        expect(item.href).toMatch(/^\/writing\//);
-      } else {
-        expect(item.href).toMatch(/^\/lab\//);
-      }
-    }
-  });
-
-  it("returns 3 newest items, each with a cover; Field Notes covers live under /writing/<slug>/", () => {
-    const items = getLatestSignals();
-    expect(items).toHaveLength(3);
-    const dates = items.map((i) => i.date);
-    expect(dates).toEqual([...dates].sort((a, b) => b.localeCompare(a)));
-    for (const item of items) {
-      expect(item.coverImage).toBeTruthy();
-      if (item.kind === "field-notes") {
-        expect(item.coverImage).toBe(`/writing/${item.slug}/cover.webp`);
-      }
-    }
+  it("strips the Lab Day prefix from guide titles", () => {
+    expect(getLatestSignals()[1].title).toBe("Guide");
   });
 });

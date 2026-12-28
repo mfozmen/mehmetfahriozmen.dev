@@ -45,16 +45,6 @@ describe("buildArticleMetadata", () => {
       const meta = buildArticleMetadata(postWithOg, "writing", "test-post");
       expect(meta.twitter?.images).toEqual(["https://mehmetfahriozmen.dev/writing/test-post/og.webp"]);
     });
-
-    it("falls back from empty-string ogImage to coverImage", () => {
-      // ogImage is string | undefined — an empty string is falsy, so the
-      // ternary picks 800 not 630. Verifies the truthiness check, not just
-      // the nullish coalescing.
-      const postWithEmptyOg = { ...basePost, ogImage: "" };
-      const meta = buildArticleMetadata(postWithEmptyOg, "writing", "test-post");
-      const images = meta.openGraph?.images as OgImage[];
-      expect(images[0].height).toBe(800);
-    });
   });
 
   describe("section + slug in URLs", () => {

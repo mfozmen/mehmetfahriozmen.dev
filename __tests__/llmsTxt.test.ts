@@ -3,7 +3,7 @@ import { existsSync } from "node:fs";
 import { buildLlmsTxt, getLlmsTxt } from "@/lib/llmsTxt";
 import { getAllPosts } from "@/lib/posts";
 import { getAllLabPosts } from "@/lib/lab";
-import { projects } from "@/data/projects";
+import { projects, type Project } from "@/data/projects";
 
 const SITE = "https://mehmetfahriozmen.dev";
 
@@ -35,14 +35,31 @@ describe("buildLlmsTxt", () => {
     expect(txt).toContain(`${SITE}/sitemap.xml`);
   });
 
-  it("escapes a closing bracket in a title so the markdown link survives", () => {
-    const txt = buildLlmsTxt([{ title: "Lab Day: Arrays [1]", slug: "arrays", description: "d", date: "2026-01-01" }], []);
-    expect(txt).toContain(`- [Lab Day: Arrays [1\\]](${SITE}/writing/arrays): d`);
+  it("escapes a stray closing bracket in a title so the markdown link survives", () => {
+    const txt = buildLlmsTxt([{ title: "Odd ] title", slug: "odd", description: "d", date: "2026-01-01" }], []);
+    expect(txt).toContain(`- [Odd \\] title](${SITE}/writing/odd): d`);
   });
 
-  it("puts newest writing first", () => {
-    const txt = buildLlmsTxt([...posts].reverse(), lab);
-    expect(txt.indexOf("the-first-button")).toBeLessThan(txt.indexOf("the-ant-colony"));
+  it("lists only hero and primary systems, linked and described when the data allows", () => {
+    const system = (name: string, importance: Project["importance"], extra: Partial<Project> = {}): Project => ({
+      id: name, name, importance, domains: [], technologyCategories: [], ...extra,
+    });
+    const txt = buildLlmsTxt([], [], [
+      system("Star", "hero", { url: "https://star.dev", description: "Bright." }),
+      system("Quiet", "primary"),
+      system("Side", "secondary"),
+      system("Tiny", "minor"),
+    ]);
+    const section = txt.slice(txt.indexOf("## Notable Systems"), txt.indexOf("## Writing (Field Notes)"));
+    expect(section.trim().split("\n")).toEqual(["## Notable Systems", "- [Star](https://star.dev): Bright.", "- Quiet"]);
+  });
+
+  it("puts the newest entry first in both sections", () => {
+    const oldestFirst = [...posts].reverse();
+    const inOrder = (txt: string, section: string) => txt.indexOf(`/${section}/the-first-button`) < txt.indexOf(`/${section}/the-ant-colony`);
+    const txt = buildLlmsTxt(oldestFirst, oldestFirst);
+    expect(inOrder(txt, "writing")).toBe(true);
+    expect(inOrder(txt, "lab")).toBe(true);
   });
 });
 

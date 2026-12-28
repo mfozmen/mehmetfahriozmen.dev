@@ -63,8 +63,11 @@ describe("splitFootnote", () => {
 describe("footnoteIndex", () => {
   it("reads the number from a footnote href and ignores other anchors", () => {
     expect(footnoteIndex("#src-3")).toBe(3);
+    expect(footnoteIndex("#src-12")).toBe(12);
     expect(footnoteIndex("#ref-3")).toBeNull();
     expect(footnoteIndex("#intro")).toBeNull();
+    expect(footnoteIndex("#src-3-note")).toBeNull();
+    expect(footnoteIndex("https://example.com/#src-3")).toBeNull();
   });
 });
 

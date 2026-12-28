@@ -107,6 +107,15 @@ describe("Star drift behavior", () => {
     );
   });
 
+  it("wrapped stars reappear inside the canvas, however long the page stays open", () => {
+    for (const t of [60, 600, 3600]) {
+      const wrapped = stars.map((s) => applyStarDrift(s, t, W, H)).filter((s) => s.wrapped);
+      expect(wrapped.length).toBeGreaterThan(0);
+      const outside = wrapped.filter((s) => s.x < 0 || s.x > W || s.y < 0 || s.y > H);
+      expect(outside, `t=${t}`).toEqual([]);
+    }
+  });
+
   describe("star fade-in after wrap", () => {
     // Find a star that wraps by advancing time until it leaves the canvas
     function findWrapTime(star: ReturnType<typeof generateBgStars>[0]): number | null {

@@ -2,6 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { describe, it, expect, vi } from "vitest";
 import { getAllLabPosts, getLabPostBySlug } from "@/lib/lab";
+import { getReadingTime } from "@/lib/posts";
 
 describe("missing lab directory", () => {
   it("returns an empty list and no post when content/lab is absent", () => {
@@ -16,12 +17,6 @@ describe("missing lab directory", () => {
 });
 
 describe("getAllLabPosts", () => {
-  it("returns an array of posts", () => {
-    const posts = getAllLabPosts();
-    expect(Array.isArray(posts)).toBe(true);
-    expect(posts.length).toBeGreaterThan(0);
-  });
-
   it("returns posts sorted by date descending", () => {
     const posts = getAllLabPosts();
     for (let i = 1; i < posts.length; i++) {
@@ -29,18 +24,16 @@ describe("getAllLabPosts", () => {
     }
   });
 
-  it("each post has required metadata fields", () => {
+  it("each post has real metadata, a cover file on disk, and a reading time", () => {
     const posts = getAllLabPosts();
+    expect(posts.length).toBeGreaterThan(0);
     for (const post of posts) {
-      expect(post.title).toBeDefined();
-      expect(post.description).toBeDefined();
-      expect(post.date).toBeDefined();
-      expect(post.slug).toBeDefined();
-      expect(post.coverImage).toBeDefined();
-      expect(post.tags).toBeDefined();
-      expect(Array.isArray(post.tags)).toBe(true);
-      expect(post.readingTime).toBeDefined();
-      expect(post.readingTime).toBeGreaterThan(0);
+      expect(post.title, post.slug).toBeTruthy();
+      expect(post.slug).toMatch(/^[a-z0-9-]+$/);
+      expect(post.date, post.slug).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+      expect(fs.existsSync(path.join("public", post.coverImage)), `${post.slug}: ${post.coverImage}`).toBe(true);
+      expect(post.readingTime, post.slug).toBeGreaterThan(0);
+      expect(post.tags.length, post.slug).toBeGreaterThan(0);
     }
   });
 
@@ -64,15 +57,9 @@ describe("getLabPostBySlug", () => {
     const post = getLabPostBySlug("building-skills-for-ai-coding-agents");
     expect(post).toBeDefined();
     expect(post!.title).toBe("Lab Day: Building Skills for AI Coding Agents");
-    expect(post!.content).toBeDefined();
-    expect(post!.content.length).toBeGreaterThan(0);
-  });
-
-  it("returns a numeric readingTime", () => {
-    const post = getLabPostBySlug("building-skills-for-ai-coding-agents");
-    expect(post).toBeDefined();
-    expect(typeof post!.readingTime).toBe("number");
-    expect(post!.readingTime).toBeGreaterThan(0);
+    expect(post!.content.trim().length).toBeGreaterThan(0);
+    expect(post!.content).not.toContain("coverImage:"); // frontmatter is stripped
+    expect(post!.readingTime).toBe(getReadingTime(post!.content));
   });
 
   it("returns undefined for an invalid slug", () => {

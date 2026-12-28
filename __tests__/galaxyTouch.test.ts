@@ -5,21 +5,11 @@ import {
   computePinchZoom,
   isDoubleTap,
   ASPECT_RATIO,
-  DOUBLE_TAP_THRESHOLD,
-  MIN_ZOOM,
-  MAX_ZOOM,
 } from "@/lib/galaxyTouch";
 
 describe("Galaxy aspect ratio", () => {
   it("ASPECT_RATIO is 16:10 (1.6)", () => {
     expect(ASPECT_RATIO).toBe(1.6);
-  });
-
-  it("height is computed from width using aspect ratio", () => {
-    // At 400px width, height should be 400 / 1.6 = 250
-    expect(400 / ASPECT_RATIO).toBe(250);
-    // At 948px width, height should be 948 / 1.6 = 592.5
-    expect(948 / ASPECT_RATIO).toBeCloseTo(592.5);
   });
 });
 
@@ -56,11 +46,6 @@ describe("Pinch zoom calculation", () => {
 });
 
 describe("Zoom clamping", () => {
-  it("MIN_ZOOM is 1 and MAX_ZOOM is 3", () => {
-    expect(MIN_ZOOM).toBe(1);
-    expect(MAX_ZOOM).toBe(3);
-  });
-
   it("clamps below minimum to 1", () => {
     expect(clampZoom(0.5)).toBe(1);
     expect(clampZoom(0)).toBe(1);
@@ -80,10 +65,6 @@ describe("Zoom clamping", () => {
 });
 
 describe("Double-tap detection", () => {
-  it("DOUBLE_TAP_THRESHOLD is 300ms", () => {
-    expect(DOUBLE_TAP_THRESHOLD).toBe(300);
-  });
-
   it("returns true when two taps are within threshold", () => {
     expect(isDoubleTap(1000, 1200)).toBe(true);
     expect(isDoubleTap(1000, 1300)).toBe(true); // exactly at threshold
@@ -95,11 +76,12 @@ describe("Double-tap detection", () => {
   });
 
   it("returns false when there is no previous tap (lastTapTime=0)", () => {
-    expect(isDoubleTap(0, 1000)).toBe(false);
+    expect(isDoubleTap(0, 200)).toBe(false); // inside the threshold, so only the guard rejects it
   });
 
-  it("returns false for negative intervals", () => {
+  it("returns false when the second tap is not later than the first", () => {
     expect(isDoubleTap(2000, 1000)).toBe(false);
+    expect(isDoubleTap(1000, 1000)).toBe(false); // same event reported twice
   });
 });
 
@@ -126,6 +108,11 @@ describe("Pan clamping", () => {
     const result = clampPan(300, 200, 2, canvasW, canvasH);
     expect(result.x).toBe(200);
     expect(result.y).toBe(125);
+  });
+
+  it("allows more pan the further you zoom in", () => {
+    // At 3x, max pan = 400 * (3-1) / 2 = 400 in x, 250 in y
+    expect(clampPan(999, 999, 3, canvasW, canvasH)).toEqual({ x: 400, y: 250 });
   });
 
   it("clamps negative pan values", () => {

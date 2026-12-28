@@ -30,10 +30,12 @@ describe("buildArticleSchema", () => {
     expect(writing.url).toContain("/writing/");
   });
 
-  it("includes author and publisher", () => {
+  it("includes publish date, author and publisher", () => {
     const schema = buildArticleSchema(post, "writing", "test");
-    expect(schema.author.name).toBe("Mehmet Fahri Özmen");
-    expect(schema.publisher.name).toBe("Mehmet Fahri Özmen");
+    const person = { "@type": "Person", name: "Mehmet Fahri Özmen", url: "https://mehmetfahriozmen.dev" };
+    expect(schema.datePublished).toBe("2026-04-05");
+    expect(schema.author).toEqual(person);
+    expect(schema.publisher).toEqual(person);
   });
 });
 
@@ -42,17 +44,14 @@ describe("buildBreadcrumbSchema", () => {
     const schema = buildBreadcrumbSchema("Lab", "lab", "My Post");
     expect(schema["@context"]).toBe("https://schema.org");
     expect(schema["@type"]).toBe("BreadcrumbList");
-    expect(schema.itemListElement).toHaveLength(3);
   });
 
-  it("includes correct section in breadcrumb", () => {
-    const schema = buildBreadcrumbSchema("Writing", "writing", "Post Title");
-    expect(schema.itemListElement[1].name).toBe("Writing");
-    expect(schema.itemListElement[1].item).toBe("https://mehmetfahriozmen.dev/writing");
-  });
-
-  it("sets post title as last breadcrumb item", () => {
-    const schema = buildBreadcrumbSchema("Lab", "lab", "My Title");
-    expect(schema.itemListElement[2].name).toBe("My Title");
+  it("lists Home, the section and the post as positions 1 to 3", () => {
+    const site = "https://mehmetfahriozmen.dev";
+    expect(buildBreadcrumbSchema("Writing", "writing", "Post Title").itemListElement).toEqual([
+      { "@type": "ListItem", position: 1, name: "Home", item: site },
+      { "@type": "ListItem", position: 2, name: "Writing", item: `${site}/writing` },
+      { "@type": "ListItem", position: 3, name: "Post Title" },
+    ]);
   });
 });
