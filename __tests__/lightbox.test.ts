@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -59,4 +61,11 @@ describe("ZoomableImage", () => {
 it("About photos are zoomable", () => {
   const html = renderToStaticMarkup(createElement(PhotoCaption, { src: "/about/cat.webp", alt: "Cat", width: 280, height: 373 }));
   expect(html).toContain("<dialog");
+});
+
+// WebKit crashes when overflow changes during a view transition.
+it("releases the scroll lock while the image opens or closes", () => {
+  const css = readFileSync(join(process.cwd(), "app/globals.css"), "utf-8");
+  const locks = [...css.matchAll(/^(html[^{]*lightbox[^{]*)\{[^}]*overflow: hidden/gm)].map((m) => m[1].trim());
+  expect(locks).toEqual(["html:has(.lightbox[open]:not([data-opening], [data-closing]))"]);
 });

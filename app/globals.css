@@ -42,7 +42,8 @@ body {
   view-transition-name: lightbox;
 }
 
-html:has(.lightbox[open]) {
+/* Lock the scroll only while the image rests: changing overflow during a view transition crashes WebKit. */
+html:has(.lightbox[open]:not([data-opening], [data-closing])) {
   overflow: hidden;
   scrollbar-gutter: stable;
 }
