@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import Image from "next/image";
 import { TrackedNextLink } from "@/components/TrackedLink";
 import { replyHref } from "@/lib/postReply";
+import ZoomableImage from "@/components/ZoomableImage";
 import PageShell from "@/components/PageShell";
 import ShareRow from "@/components/writing/ShareRow";
 import BackLink from "@/components/writing/BackLink";
@@ -27,9 +28,11 @@ function LabMdxImage({ src, alt }: Readonly<{ src?: string; alt?: string }>) {
   if (!src) return null;
   return (
     <figure className="my-8">
-      <div className="relative aspect-[3/2] w-full overflow-hidden rounded-lg border border-[#BA7517]/10">
-        <Image src={src} alt={alt ?? ""} fill sizes="(max-width: 640px) 100vw, (max-width: 1024px) 80vw, (max-width: 1535px) 848px, 912px" className="object-contain" />
-      </div>
+      <ZoomableImage src={src} alt={alt ?? ""}>
+        <span className="relative block aspect-[3/2] w-full overflow-hidden rounded-lg border border-[#BA7517]/10">
+          <Image src={src} alt={alt ?? ""} fill sizes="(max-width: 640px) 100vw, (max-width: 1024px) 80vw, (max-width: 1535px) 848px, 912px" className="object-contain" />
+        </span>
+      </ZoomableImage>
     </figure>
   );
 }
