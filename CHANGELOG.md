@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.31.0](https://github.com/mfozmen/mehmetfahriozmen.dev/compare/v1.30.0...v1.31.0) (2026-12-29)
+
+### Features
+
+* **ui:** add rocket and comet mouse cursors ([#83](https://github.com/mfozmen/mehmetfahriozmen.dev/issues/83)) ([54ed41e](https://github.com/mfozmen/mehmetfahriozmen.dev/commit/54ed41e4495478e2f25c4f87c67df0887e7e2bd7))
+* **ui:** open about photos and lab diagrams in a lightbox ([#82](https://github.com/mfozmen/mehmetfahriozmen.dev/issues/82)) ([a81bba8](https://github.com/mfozmen/mehmetfahriozmen.dev/commit/a81bba8eafeceed9dbfb71aaec0d8bb26a4161ba))
+
 ## [1.30.0](https://github.com/mfozmen/mehmetfahriozmen.dev/compare/v1.29.0...v1.30.0) (2026-12-28)
 
 ### Features
