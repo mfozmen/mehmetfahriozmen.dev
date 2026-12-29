@@ -99,7 +99,7 @@ export default function DesktopGalaxy() {
     }
   }
 
-  const cursorStyle = hoveredId && hoveredType === "system" ? "pointer" : "default";
+  const cursorStyle = hoveredId && hoveredType === "system" ? "var(--cursor-link, pointer)" : "var(--cursor-arrow, default)";
 
   return (
     <div
