@@ -60,18 +60,17 @@ export default function ZoomableImage({ src, alt, caption, children }: Readonly<
       <dialog
         ref={dialogRef}
         aria-label={alt}
-        onClick={close}
         onCancel={(event) => {
           event.preventDefault();
-          close();
+          void close();
         }}
         onClose={showThumb}
-        className="lightbox fixed inset-0 h-full max-h-none w-full max-w-none cursor-zoom-out flex-col items-center justify-center gap-3 bg-transparent p-4 outline-none backdrop:bg-[#0a0a0a]/90 open:flex sm:p-8"
+        className="lightbox fixed inset-0 h-full max-h-none w-full max-w-none flex-col items-center justify-center gap-3 bg-transparent p-4 outline-none backdrop:bg-[#0a0a0a]/90 open:flex sm:p-8"
       >
         {/* eslint-disable-next-line @next/next/no-img-element -- the original file at its own size; next/image would need its dimensions */}
         <img ref={imageRef} alt={alt} className="max-h-[calc(100dvh-7rem)] max-w-full rounded-xl" />
         {caption && <p className="text-center text-sm text-neutral-400">{caption}</p>}
-        <button type="button" className="sr-only">Close</button>
+        <button type="button" aria-label="Close" onClick={close} className="absolute inset-0 h-full w-full cursor-zoom-out" />
       </dialog>
     </>
   );
