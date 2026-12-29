@@ -18,8 +18,9 @@ export default function ZoomableImage({ src, alt, caption, children }: Readonly<
   const getThumb = () => buttonRef.current!.firstElementChild as HTMLElement;
 
   // Set on demand so a page view never downloads the full-size files.
+  // Only once: in Firefox, setting it again before the file is cached leaves decode() pending forever.
   const load = () => {
-    imageRef.current!.src = src;
+    if (!imageRef.current!.hasAttribute("src")) imageRef.current!.src = src;
   };
 
   const showThumb = () => {
@@ -36,7 +37,8 @@ export default function ZoomableImage({ src, alt, caption, children }: Readonly<
     try {
       await imageRef.current!.decode();
     } catch {
-      return; // The file didn't load: leave the page as it is.
+      imageRef.current!.removeAttribute("src"); // The file didn't load: leave the page as it is, and let the next click retry.
+      return;
     }
     thumb.style.viewTransitionName = "lightbox";
     dialogRef.current!.dataset.opening = ""; // Turns the comet cursor away instead of back, see cursors.css.
@@ -50,12 +52,14 @@ export default function ZoomableImage({ src, alt, caption, children }: Readonly<
 
   const close = async () => {
     const thumb = getThumb();
+    dialogRef.current!.dataset.closing = ""; // Frees the page scroll first, see globals.css.
     buttonRef.current!.dataset.closed = ""; // The comet is back already: no second approach until the pointer leaves.
     await withViewTransition(() => {
       dialogRef.current!.close();
       showThumb();
       thumb.style.viewTransitionName = "lightbox";
     });
+    delete dialogRef.current!.dataset.closing;
     thumb.style.viewTransitionName = "";
     // The browser needs a moment to notice what is under the pointer again.
     setTimeout(() => {
