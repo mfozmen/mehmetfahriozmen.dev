@@ -36,6 +36,28 @@ body {
   }
 }
 
+/* Lightbox (components/ZoomableImage.tsx) — the thumbnail morphs into the open image */
+.lightbox[open] img {
+  view-transition-name: lightbox;
+}
+
+html:has(.lightbox[open]) {
+  overflow: hidden;
+  scrollbar-gutter: stable;
+}
+
+::view-transition-group(lightbox) {
+  animation-duration: 350ms;
+  animation-timing-function: cubic-bezier(0.2, 0, 0, 1);
+}
+
+/* Fill the morphing box, so a cropped thumbnail opens without stretching */
+::view-transition-old(lightbox),
+::view-transition-new(lightbox) {
+  height: 100%;
+  object-fit: cover;
+}
+
 /*
  * Inline code — override Shiki/rehype-pretty-code grid display.
  *
