@@ -38,6 +38,44 @@ jobs:
         env:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
 
+  # Not path-filtered at the job level: it must report success when lib/ is untouched.
+  mutation:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      # HEAD is the PR merge commit, so HEAD^1 is the base branch.
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 2
+
+      - name: Find changed lib files
+        id: changed
+        run: |
+          # Canvas drawing and the color theme: checked by eye, not by unit tests.
+          files=$(git diff --name-only --diff-filter=d HEAD^1 HEAD -- 'lib/*.ts' \
+            ':!lib/galaxyNebula.ts' ':!lib/galaxyRenderers.ts' ':!lib/galaxyRenderLoop.ts' \
+            ':!lib/galaxyStars.ts' ':!lib/shikiTheme.ts')
+          echo "Changed lib files: ${files:-none}"
+          echo "files=${files//$'\n'/,}" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/setup-node@v6
+        if: steps.changed.outputs.files != ''
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        if: steps.changed.outputs.files != ''
+        run: npm ci
+
+      - name: Mutation test changed lib files
+        if: steps.changed.outputs.files != ''
+        env:
+          FILES: ${{ steps.changed.outputs.files }}
+        run: npx stryker run stryker.ci.config.mjs --mutate "$FILES"
+
   release:
     needs: test-and-build
     if: startsWith(github.ref, 'refs/tags/v')
