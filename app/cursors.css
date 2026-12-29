@@ -1,0 +1,135 @@
+/*
+ * Themed cursors: a rocket that fires its engine over links, and a comet that
+ * approaches over zoomable images and flies away over open ones.
+ * Text gets a star with a thin beam. Touch screens and forced-colors mode keep the system cursors.
+ */
+@media (hover: hover) and (forced-colors: none) {
+  :root {
+    --cursor-arrow: url("/cursors/rocket.svg") 2 2, default;
+    --cursor-text: url("/cursors/text.svg") 16 16, text;
+    --cursor-link: url("/cursors/fire.svg") 2 2, pointer;
+    --cursor-zoom-in: url("/cursors/near.svg") 16 16, zoom-in;
+    --cursor-zoom-out: url("/cursors/far.svg") 16 16, zoom-out;
+  }
+
+  /* Loads every frame up front; without it the system cursor flashes on the first hover. */
+  body::after {
+    content:
+      url("/cursors/text.svg") url("/cursors/fire-1.svg") url("/cursors/fire-2.svg") url("/cursors/fire-3.svg")
+      url("/cursors/fire-4.svg") url("/cursors/fire-5.svg") url("/cursors/fire.svg") / "";
+    position: absolute;
+    width: 0;
+    height: 0;
+    overflow: hidden;
+  }
+
+  /* The comet frames, only on pages that have an image to open */
+  body:has(.cursor-zoom-in)::after {
+    content:
+      url("/cursors/text.svg") url("/cursors/fire-1.svg") url("/cursors/fire-2.svg") url("/cursors/fire-3.svg")
+      url("/cursors/fire-4.svg") url("/cursors/fire-5.svg") url("/cursors/fire.svg") url("/cursors/near-1.svg")
+      url("/cursors/near-2.svg") url("/cursors/near-3.svg") url("/cursors/near-4.svg") url("/cursors/near-5.svg")
+      url("/cursors/near-6.svg") url("/cursors/near-7.svg") url("/cursors/near-8.svg") url("/cursors/near-9.svg")
+      url("/cursors/near.svg") url("/cursors/turn-1.svg") url("/cursors/turn-2.svg") url("/cursors/turn-3.svg")
+      url("/cursors/turn-4.svg") url("/cursors/turn-5.svg") url("/cursors/turn-6.svg") url("/cursors/turn-7.svg")
+      url("/cursors/turn-8.svg") url("/cursors/turn-9.svg") url("/cursors/turn-10.svg") url("/cursors/turn-11.svg")
+      url("/cursors/turn-12.svg") url("/cursors/far.svg") / "";
+  }
+
+  html {
+    cursor: var(--cursor-arrow);
+  }
+
+  :is(p, h1, h2, h3, h4, :where(main) li, blockquote, figcaption, pre, td, th, input, textarea) {
+    cursor: var(--cursor-text);
+  }
+
+  /* :where keeps links no stronger than the text rule above and weaker than the zoom classes below */
+  :is(a, button:where(:enabled)) {
+    cursor: var(--cursor-link);
+  }
+
+  .cursor-zoom-in {
+    cursor: var(--cursor-zoom-in);
+  }
+
+  .cursor-zoom-out {
+    cursor: var(--cursor-zoom-out);
+  }
+
+  /*
+   * While the lightbox animates, the pointer hits the transition layer, which takes its cursor from <html>.
+   * The comet turns there, in step with the image. These are the cursors it ends on.
+   */
+  html:active-view-transition {
+    cursor: var(--cursor-zoom-in);
+  }
+
+  html:active-view-transition:has(.lightbox[data-opening]) {
+    cursor: var(--cursor-zoom-out);
+  }
+
+  :is(a, button) * {
+    cursor: inherit;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    :is(a, button:where(:enabled)):where(:hover:not(.cursor-zoom-in, .cursor-zoom-out)) {
+      animation: cursor-ignite 240ms linear;
+    }
+
+    /* Right after closing, the comet is already near */
+    .cursor-zoom-in:hover:not([data-closed]) {
+      animation: comet-approach 320ms linear;
+    }
+
+    /* Same length as the lightbox morph in globals.css */
+    html:active-view-transition {
+      animation: comet-turn 350ms linear reverse;
+    }
+
+    html:active-view-transition:has(.lightbox[data-opening]) {
+      animation-direction: normal;
+    }
+  }
+}
+
+@keyframes cursor-ignite {
+  0% { cursor: url("/cursors/fire-1.svg") 2 2, pointer; }
+  20% { cursor: url("/cursors/fire-2.svg") 2 2, pointer; }
+  40% { cursor: url("/cursors/fire-3.svg") 2 2, pointer; }
+  60% { cursor: url("/cursors/fire-4.svg") 2 2, pointer; }
+  80% { cursor: url("/cursors/fire-5.svg") 2 2, pointer; }
+  100% { cursor: url("/cursors/fire.svg") 2 2, pointer; }
+}
+
+@keyframes comet-approach {
+  0% { cursor: url("/cursors/near-1.svg") 16 16, zoom-in; }
+  11.1% { cursor: url("/cursors/near-2.svg") 16 16, zoom-in; }
+  22.2% { cursor: url("/cursors/near-3.svg") 16 16, zoom-in; }
+  33.3% { cursor: url("/cursors/near-4.svg") 16 16, zoom-in; }
+  44.4% { cursor: url("/cursors/near-5.svg") 16 16, zoom-in; }
+  55.6% { cursor: url("/cursors/near-6.svg") 16 16, zoom-in; }
+  66.7% { cursor: url("/cursors/near-7.svg") 16 16, zoom-in; }
+  77.8% { cursor: url("/cursors/near-8.svg") 16 16, zoom-in; }
+  88.9% { cursor: url("/cursors/near-9.svg") 16 16, zoom-in; }
+  100% { cursor: url("/cursors/near.svg") 16 16, zoom-in; }
+}
+
+/* Near to far with the tail swinging over; closing plays it in reverse. */
+@keyframes comet-turn {
+  0% { cursor: url("/cursors/near.svg") 16 16, zoom-out; }
+  7.7% { cursor: url("/cursors/turn-1.svg") 16 16, zoom-out; }
+  15.4% { cursor: url("/cursors/turn-2.svg") 16 16, zoom-out; }
+  23.1% { cursor: url("/cursors/turn-3.svg") 16 16, zoom-out; }
+  30.8% { cursor: url("/cursors/turn-4.svg") 16 16, zoom-out; }
+  38.5% { cursor: url("/cursors/turn-5.svg") 16 16, zoom-out; }
+  46.2% { cursor: url("/cursors/turn-6.svg") 16 16, zoom-out; }
+  53.8% { cursor: url("/cursors/turn-7.svg") 16 16, zoom-out; }
+  61.5% { cursor: url("/cursors/turn-8.svg") 16 16, zoom-out; }
+  69.2% { cursor: url("/cursors/turn-9.svg") 16 16, zoom-out; }
+  76.9% { cursor: url("/cursors/turn-10.svg") 16 16, zoom-out; }
+  84.6% { cursor: url("/cursors/turn-11.svg") 16 16, zoom-out; }
+  92.3% { cursor: url("/cursors/turn-12.svg") 16 16, zoom-out; }
+  100% { cursor: url("/cursors/far.svg") 16 16, zoom-out; }
+}

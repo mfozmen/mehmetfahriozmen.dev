@@ -26,6 +26,10 @@ export default function ZoomableImage({ src, alt, caption, children }: Readonly<
     getThumb().style.opacity = "";
   };
 
+  const forgetClose = () => {
+    delete buttonRef.current?.dataset.closed;
+  };
+
   const open = async () => {
     const thumb = getThumb();
     load();
@@ -35,26 +39,33 @@ export default function ZoomableImage({ src, alt, caption, children }: Readonly<
       return; // The file didn't load: leave the page as it is.
     }
     thumb.style.viewTransitionName = "lightbox";
+    dialogRef.current!.dataset.opening = ""; // Turns the comet cursor away instead of back, see cursors.css.
     await withViewTransition(() => {
       thumb.style.viewTransitionName = "";
       thumb.style.opacity = "0";
       if (!dialogRef.current!.open) dialogRef.current!.showModal();
     });
+    delete dialogRef.current!.dataset.opening;
   };
 
   const close = async () => {
     const thumb = getThumb();
+    buttonRef.current!.dataset.closed = ""; // The comet is back already: no second approach until the pointer leaves.
     await withViewTransition(() => {
       dialogRef.current!.close();
       showThumb();
       thumb.style.viewTransitionName = "lightbox";
     });
     thumb.style.viewTransitionName = "";
+    // The browser needs a moment to notice what is under the pointer again.
+    setTimeout(() => {
+      if (!buttonRef.current?.matches(":hover")) forgetClose();
+    }, 100);
   };
 
   return (
     <>
-      <button type="button" aria-haspopup="dialog" ref={buttonRef} onClick={open} onPointerEnter={load} className="block w-full cursor-zoom-in">
+      <button type="button" aria-haspopup="dialog" ref={buttonRef} onClick={open} onPointerEnter={load} onPointerLeave={forgetClose} className="block w-full cursor-zoom-in">
         {children}
       </button>
       <dialog
