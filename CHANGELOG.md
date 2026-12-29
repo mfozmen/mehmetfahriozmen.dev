@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.31.1](https://github.com/mfozmen/mehmetfahriozmen.dev/compare/v1.31.0...v1.31.1) (2026-12-29)
+
+### Bug Fixes
+
+* **ui:** make the lightbox work in Firefox and WebKit ([#84](https://github.com/mfozmen/mehmetfahriozmen.dev/issues/84)) ([d9119b1](https://github.com/mfozmen/mehmetfahriozmen.dev/commit/d9119b12a7f20e5b056a3e0e44d769175d406b00))
+
 ## [1.31.0](https://github.com/mfozmen/mehmetfahriozmen.dev/compare/v1.30.0...v1.31.0) (2026-12-29)
 
 ### Features
